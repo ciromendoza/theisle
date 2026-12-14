@@ -1,0 +1,105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "audio.json — oyente y eventos de sonido",
+  "description": "Curva del oyente y eventos de audio posicional. Unidades SI.",
+  "type": "object",
+  "required": ["version", "listener", "events"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Versión del formato de este archivo."
+    },
+    "listener": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Modelo de paneo y atenuación.",
+      "properties": {
+        "pan": {
+          "type": "string",
+          "enum": ["equal_power"],
+          "default": "equal_power",
+          "description": "Modelo de paneo estéreo."
+        },
+        "rolloff": {
+          "type": "string",
+          "enum": ["inverse"],
+          "default": "inverse",
+          "description": "Curva de atenuación por distancia."
+        },
+        "refDistanceM": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1000,
+          "default": 4,
+          "description": "Distancia de referencia en metros (dentro de ella, ganancia máxima)."
+        },
+        "maxDistanceM": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10000,
+          "default": 60,
+          "description": "Tope de distancia para la curva inversa en metros."
+        }
+      }
+    },
+    "events": {
+      "type": "object",
+      "required": ["beacon"],
+      "additionalProperties": false,
+      "description": "Eventos de audio por id.",
+      "properties": {
+        "beacon": {
+          "type": "object",
+          "required": ["posM"],
+          "additionalProperties": false,
+          "description": "Sonido fijo del mapa (beacon), sintetizado como tono en loop.",
+          "properties": {
+            "gain": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 1,
+              "description": "Ganancia base del evento (0 a 1)."
+            },
+            "audibleRadiusM": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10000,
+              "default": 40,
+              "description": "Radio audible en metros; desde ahí, silencio total."
+            },
+            "fadeStartRatio": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.6,
+              "description": "Fracción (0 a 1) del radio audible donde empieza el fundido lineal a 0."
+            },
+            "loop": {
+              "type": "boolean",
+              "default": true,
+              "description": "Si la voz persiste en el tiempo."
+            },
+            "posM": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Posición fija [x, y] en metros. El validador propio no valida longitud; VS Code sí."
+            },
+            "toneHz": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 20000,
+              "default": 220,
+              "description": "Frecuencia del tono sintetizado."
+            }
+          }
+        }
+      }
+    }
+  }
+}

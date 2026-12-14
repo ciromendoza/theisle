@@ -1,0 +1,20 @@
+{
+  "json.schemas": [
+    {
+      "fileMatch": ["/data/entity.json"],
+      "url": "./data/schema/entity.schema.json"
+    },
+    {
+      "fileMatch": ["/data/audio.json"],
+      "url": "./data/schema/audio.schema.json"
+    },
+    {
+      "fileMatch": ["/data/sim.json"],
+      "url": "./data/schema/sim.schema.json"
+    },
+    {
+      "fileMatch": ["/data/render.json"],
+      "url": "./data/schema/render.schema.json"
+    }
+  ]
+}

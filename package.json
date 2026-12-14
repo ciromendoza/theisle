@@ -1,0 +1,11 @@
+{
+  "name": "isle-lite",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ISLE-LITE: survival 2D top-down con motor propio, sin dependencias.",
+  "scripts": {
+    "dev": "node tools/dev-server.mjs",
+    "test": "node --test"
+  }
+}

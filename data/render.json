@@ -1,0 +1,8 @@
+{
+  "$schema": "./schema/render.schema.json",
+  "version": 1,
+  "pixelsPerMeter": 32,
+  "backgroundColor": "#14202b",
+  "beaconColor": "#e8c468",
+  "beaconRadiusM": 0.5
+}

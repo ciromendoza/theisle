@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "entity.json — entidad controlable",
+  "description": "Velocidad, tamaño y color del cuadrado del jugador. Unidades SI.",
+  "type": "object",
+  "required": ["version", "speedMps", "sizeM", "color"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Versión del formato de este archivo."
+    },
+    "speedMps": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 100,
+      "description": "Velocidad en metros por segundo."
+    },
+    "sizeM": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 10,
+      "description": "Tamaño lateral del cuadrado en metros."
+    },
+    "color": {
+      "type": "string",
+      "description": "Color CSS del cuadrado (hex). El validador no valida formato."
+    }
+  }
+}

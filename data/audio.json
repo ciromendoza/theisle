@@ -1,0 +1,20 @@
+{
+  "$schema": "./schema/audio.schema.json",
+  "version": 1,
+  "listener": {
+    "pan": "equal_power",
+    "rolloff": "inverse",
+    "refDistanceM": 4,
+    "maxDistanceM": 60
+  },
+  "events": {
+    "beacon": {
+      "gain": 0.8,
+      "audibleRadiusM": 40,
+      "fadeStartRatio": 0.6,
+      "loop": true,
+      "posM": [8, 0],
+      "toneHz": 220
+    }
+  }
+}
