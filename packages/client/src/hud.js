@@ -3,10 +3,10 @@
  * HUD del dino: barras de salud, stamina, hambre y sed; % de growth, etapa y
  * el aviso MUERTO. Los ids del DOM viven en index.html: hud-health,
  * hud-stamina, hud-hunger, hud-thirst, hud-growth, hud-stage, hud-status.
+ * El umbral de tinte cálido de las barras bajas vive en data/render.json
+ * (hud.lowRatio, default en su esquema) y llega por parámetro: se lee en cada
+ * frame y así el hot reload surte efecto sin tocar este módulo.
  */
-
-/** Umbral de tinte cálido para barras bajas (presentación, no regla de juego). */
-const HUD_LOW_RATIO = 0.25;
 
 /**
  * @typedef {Object} Hud Elements del HUD por id.
@@ -61,12 +61,13 @@ export function createHud(doc = document) {
  * Pinta el HUD con el estado del jugador.
  * @param {Hud} hud
  * @param {HudPlayer} player
+ * @param {number} lowRatio Umbral de tinte cálido (data/render.json → hud.lowRatio).
  */
-export function drawHud(hud, player) {
-  setBar(hud.health, player.health, player.maxHealth);
-  setBar(hud.stamina, player.stamina, player.maxStamina);
-  setBar(hud.hunger, player.hunger, player.maxHunger);
-  setBar(hud.thirst, player.thirst, player.maxThirst);
+export function drawHud(hud, player, lowRatio) {
+  setBar(hud.health, player.health, player.maxHealth, lowRatio);
+  setBar(hud.stamina, player.stamina, player.maxStamina, lowRatio);
+  setBar(hud.hunger, player.hunger, player.maxHunger, lowRatio);
+  setBar(hud.thirst, player.thirst, player.maxThirst, lowRatio);
   hud.growth.textContent = `${Math.round(player.growth * 100)}%`;
   hud.stage.textContent = player.stage;
   hud.status.textContent = player.isDead ? 'MUERTO' : '';
@@ -76,9 +77,10 @@ export function drawHud(hud, player) {
  * @param {HTMLElement} el
  * @param {number} value
  * @param {number} max
+ * @param {number} lowRatio
  */
-function setBar(el, value, max) {
+function setBar(el, value, max, lowRatio) {
   const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
   el.style.width = `${ratio * 100}%`;
-  el.classList.toggle('hot', ratio < HUD_LOW_RATIO);
+  el.classList.toggle('hot', ratio < lowRatio);
 }

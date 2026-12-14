@@ -20,9 +20,9 @@ function validSpecies() {
       { name: 'juvenil', fromGrowth: 0.25 },
       { name: 'adulto', fromGrowth: 0.75 },
     ],
-    growth: { timeToAdultSec: 60, curve: 's' },
+    growth: { timeToAdultSec: 60 },
     stats: {
-      health: { min: 10, max: 20 }, stamina: { min: 10, max: 20 },
+      health: { min: 10, max: 20, curve: 's' }, stamina: { min: 10, max: 20 },
       speedWalk: { min: 1, max: 2 }, speedRun: { min: 2, max: 4 },
       mass: { min: 1, max: 2 }, sizeM: { min: 1, max: 2 },
     },
@@ -102,12 +102,11 @@ test('rechaza etapas que no arrancan en 0 o no son ascendentes', () => {
 
 test('rechaza curvas nombradas que no existen', () => {
   const cfg = valid();
-  cfg.species.carnivoro_a.growth.curve = 'no_existe';
-  assertReject(checkGameConfig(cfg), 'species.json', 'carnivoro_a.growth.curve');
+  cfg.species.carnivoro_a.stats.health.curve = 'no_existe';
+  assertReject(checkGameConfig(cfg), 'species.json', 'carnivoro_a.stats.health.curve');
   const cfg2 = valid();
-  cfg2.species.carnivoro_a.growth.curve = 'linear';
   delete cfg2.curves.curves.linear;
-  assertReject(checkGameConfig(cfg2), 'species.json', 'carnivoro_a.stats.health.curve');
+  assertReject(checkGameConfig(cfg2), 'species.json', 'carnivoro_a.stats.stamina.curve');
 });
 
 test('rechaza una especie de jugador inexistente', () => {

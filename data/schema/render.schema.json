@@ -52,6 +52,21 @@
       "exclusiveMinimum": 0,
       "description": "Radio del beacon en metros."
     },
+    "hud": {
+      "type": "object",
+      "description": "Presentación del HUD.",
+      "default": {},
+      "additionalProperties": false,
+      "properties": {
+        "lowRatio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.25,
+          "description": "Fracción por debajo de la cual una barra del HUD se tiñe de cálido."
+        }
+      }
+    },
     "testSprite": {
       "type": "object",
       "description": "Andamiaje provisorio de pruebas: sprite (nombre en atlas.json) y posición [x, y] en metros para verificar el camino de texturas. Se quita cuando haya contenido real.",

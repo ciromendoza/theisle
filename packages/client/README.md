@@ -29,9 +29,9 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   beacon como círculo y el sprite de prueba. La cámara sigue al jugador
   interpolado y devuelve su posición para el oyente.
 - `hud.js` → HUD del dino: barras de salud, stamina, hambre y sed (tinte
-  cálido por debajo de un umbral de presentación), % de growth, etapa y el
-  aviso MUERTO. Los ids del DOM viven en `index.html` y los cubre el test de
-  ids.
+  cálido por debajo de `hud.lowRatio` de `render.json`, leído en cada frame y
+  por lo tanto caliente), % de growth, etapa y el aviso MUERTO. Los ids del
+  DOM viven en `index.html` y los cubre el test de ids.
 - `audio-math.js` / `audio-bus.js` → fórmulas puras de atenuación y paneo, y
   el bus de audio posicional (ver README previo para detalles).
 - `debug-overlay.js`, `main.js` → orquestación: el dino respawnea solo si
@@ -46,8 +46,9 @@ La interfaz `Renderer`, la interfaz del `AudioBus`, las fórmulas de
 
 ## Qué NO hace este paquete
 
-- No define reglas de juego ni números de juego (viven en `data/`); el umbral
-  de tinte del HUD y los colores del atlas procedural son presentación.
+- No define reglas de juego ni números de juego (viven en `data/`); los
+  colores por barra y el gutter del atlas procedural son presentación del
+  generador (el umbral de tinte del HUD vive en `render.json`).
 - No hay red, ni mundo, ni combate todavía.
 - No reacciona a cambios en `.js`, `.css`, `.html` ni en `data/schema/`: eso
   requiere refrescar la página a mano.

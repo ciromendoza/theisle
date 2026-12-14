@@ -21,8 +21,9 @@ acá solo hay mecanismo.
   daño al llegar a cero y muerte con la salud en cero. Al cambiar un máximo
   (growth o config en caliente) conserva la proporción del valor. Saltea
   entidades muertas.
-- `createGrowthSystem(getGameConfig)` → sistema `(world, dt)`: growth avanza
-  `dt / timeToAdultSec` hasta 1. Saltea entidades muertas.
+- `createGrowthSystem(getGameConfig)` → sistema `(world, dt)`: el crecimiento
+  es lineal —growth avanza `dt / timeToAdultSec` hasta 1, con el
+  `timeToAdultSec` de la especie vigente—. Saltea entidades muertas.
 - `evalCurve(points, x)`, `statAt(field, growth, curves)`,
   `statsAt(species, growth, curves)`, `stageOf(stages, growth)`,
   `nextGrowth(growth, dtSeconds, timeToAdultSec)` → curvas por tramos y

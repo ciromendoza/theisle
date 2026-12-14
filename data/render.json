@@ -8,6 +8,9 @@
   "backgroundColor": "#14202b",
   "beaconColor": "#e8c468",
   "beaconRadiusM": 0.5,
+  "hud": {
+    "lowRatio": 0.25
+  },
   "testSprite": {
     "sprite": "test_a",
     "posM": [3, -2]

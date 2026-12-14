@@ -18,7 +18,7 @@ const cfg = {
     carnivoro_a: {
       diet: 'carnivoro',
       stages: [{ name: 'cria', fromGrowth: 0 }, { name: 'adulto', fromGrowth: 0.75 }],
-      growth: { timeToAdultSec: 60, curve: 'linear' },
+      growth: { timeToAdultSec: 60 },
       stats: {
         health: { min: 10, max: 20 }, stamina: { min: 10, max: 20 },
         speedWalk: { min: 1, max: 2 }, speedRun: { min: 2, max: 4 },

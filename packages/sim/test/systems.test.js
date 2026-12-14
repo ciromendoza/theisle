@@ -21,7 +21,7 @@ import {
 const A = /** @type {SpeciesConfig} */ ({
   diet: 'carnivoro',
   stages: [{ name: 'cria', fromGrowth: 0 }, { name: 'adulto', fromGrowth: 0.75 }],
-  growth: { timeToAdultSec: 60, curve: 'linear' },
+  growth: { timeToAdultSec: 60 },
   stats: {
     health: { min: 10, max: 20 }, stamina: { min: 10, max: 20 },
     speedWalk: { min: 1, max: 2 }, speedRun: { min: 2, max: 4 },
@@ -36,7 +36,7 @@ const A = /** @type {SpeciesConfig} */ ({
 const B = /** @type {SpeciesConfig} */ ({
   diet: 'herbivoro',
   stages: [{ name: 'cria', fromGrowth: 0 }, { name: 'adulto', fromGrowth: 1 }],
-  growth: { timeToAdultSec: 30, curve: 'linear' },
+  growth: { timeToAdultSec: 30 },
   stats: {
     health: { min: 30, max: 60 }, stamina: { min: 5, max: 10 },
     speedWalk: { min: 0.5, max: 1 }, speedRun: { min: 1, max: 1.5 },

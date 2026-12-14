@@ -156,7 +156,6 @@ function checkCurveNames(name, sp, curvesConfig, errors) {
   if (!available) return;
   /** @type {Array<[string, string | undefined]>} */
   const named = [];
-  if (sp.growth) named.push([`${name}.growth.curve`, sp.growth.curve]);
   for (const key of STAT_KEYS) {
     if (sp.stats && sp.stats[key]) named.push([`${name}.stats.${key}.curve`, sp.stats[key].curve]);
   }

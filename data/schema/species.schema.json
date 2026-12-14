@@ -46,12 +46,7 @@
                 "type": "number",
                 "minimum": 0.1,
                 "default": 60,
-                "description": "Segundos de growth 0 a 1 (crecimiento lineal en el tiempo)."
-              },
-              "curve": {
-                "type": "string",
-                "default": "linear",
-                "description": "Curva declarada del progreso de growth (debe existir en curves.json)."
+                "description": "Segundos de growth 0 a 1 (el crecimiento es lineal: dt / timeToAdultSec)."
               }
             }
           },

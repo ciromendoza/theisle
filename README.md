@@ -50,9 +50,10 @@ Regla de dependencias: `client → sim → core → nada`.
 - Si un JSON es inválido al arrancar (por ejemplo `species.json` con min > max
   en un par de stats), el juego NO arranca y muestra el error con archivo y
   ruta en pantalla.
-- Cambiar `timeToAdultSec` o las curvas cambia el comportamiento en caliente,
-  sin refrescar y sin reiniciar el dino (los valores conservan su proporción
-  al cambiar un máximo). Solo un cambio de `entity.species` respawnea el dino.
+- Cambiar `timeToAdultSec` o las curvas de stats cambia el comportamiento en
+  caliente, sin refrescar y sin reiniciar el dino (los valores conservan su
+  proporción al cambiar un máximo). Solo un cambio de `entity.species`
+  respawnea el dino.
 - Cambios en archivos `.js`, `.css`, `.html` o en `data/schema/*.schema.json`
   requieren refrescar la página a mano.
 

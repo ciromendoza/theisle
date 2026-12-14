@@ -8,7 +8,7 @@
 
 /** @typedef {{ min: number, max: number, curve?: string }} StatField */
 /** @typedef {{ name: string, fromGrowth: number }} Stage */
-/** @typedef {{ timeToAdultSec: number, curve?: string }} GrowthConfig */
+/** @typedef {{ timeToAdultSec: number }} GrowthConfig */
 /** @typedef {Record<string, number[][]>} CurvesMap */
 
 /**

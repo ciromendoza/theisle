@@ -11,8 +11,7 @@
         { "name": "adulto", "fromGrowth": 0.9 }
       ],
       "growth": {
-        "timeToAdultSec": 60,
-        "curve": "linear"
+        "timeToAdultSec": 60
       },
       "stats": {
         "health": { "min": 100, "max": 200 },

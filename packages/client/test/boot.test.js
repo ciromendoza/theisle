@@ -1,0 +1,178 @@
+// @ts-check
+/**
+ * Arranque con DOM falso: boot() completa con la data/ real servida por un
+ * fetch falso, un canvas con contexto 2d falso (sin WebGL2 → respaldo canvas2d)
+ * y requestAnimationFrame capturado. Al correr un frame a mano, el HUD refleja
+ * el estado del dino (etapa de species.json, growth 0%, barras llenas) y el
+ * overlay no muestra errores. Sin #game, el arranque avisa por #overlay.
+ */
+import test from 'node:test';
+import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { boot } from '../src/boot.js';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+
+/** Elemento DOM falso mínimo para HUD y overlays. */
+function fakeElement(id) {
+  /** @type {Set<string>} */
+  const classes = new Set();
+  return {
+    id,
+    style: /** @type {Record<string, string>} */ ({}),
+    textContent: '',
+    hidden: false,
+    classList: {
+      /** @param {string} name @param {boolean} [force] */
+      toggle(name, force) {
+        if (force === undefined ? !classes.has(name) : force) classes.add(name);
+        else classes.delete(name);
+      },
+      /** @param {string} name */
+      contains: (name) => classes.has(name),
+    },
+    addEventListener() {},
+    removeEventListener() {},
+  };
+}
+
+/** Canvas falso: sin WebGL2, contexto 2d con operaciones no-op. */
+function fakeCanvas() {
+  const ctx = {
+    fillStyle: '',
+    setTransform() {},
+    fillRect() {},
+    beginPath() {},
+    arc() {},
+    fill() {},
+    drawImage() {},
+  };
+  return {
+    width: 640,
+    height: 360,
+    clientWidth: 0,
+    clientHeight: 0,
+    /** @param {string} kind */
+    getContext: (kind) => (kind === '2d' ? ctx : null),
+    cloneNode: () => fakeCanvas(),
+    replaceWith() {},
+    addEventListener() {},
+    removeEventListener() {},
+  };
+}
+
+/**
+ * Instala document/fetch/requestAnimationFrame/listeners falsos y devuelve
+ * los frames capturados para correrlos a mano.
+ * @param {Record<string, any>} elements
+ */
+function installGlobals(elements) {
+  /** @type {any} */
+  const g = globalThis;
+  const saved = {
+    document: g.document,
+    fetch: g.fetch,
+    requestAnimationFrame: g.requestAnimationFrame,
+    addEventListener: g.addEventListener,
+    removeEventListener: g.removeEventListener,
+  };
+  g.document = {
+    /** @param {string} id */
+    getElementById: (id) => elements[id] ?? null,
+    createElement: () => fakeCanvas(),
+  };
+  /** @param {string} input */
+  g.fetch = (input) => {
+    const url = String(input);
+    const rel = url.startsWith('data/') ? url : url.slice(url.indexOf('data/'));
+    try {
+      const text = readFileSync(path.join(root, rel), 'utf8');
+      return Promise.resolve({ ok: true, status: 200, text: async () => text });
+    } catch {
+      return Promise.resolve({ ok: false, status: 404, text: async () => '' });
+    }
+  };
+  /** @type {Array<(ts: number) => void>} */
+  const frames = [];
+  /** @param {(ts: number) => void} cb */
+  g.requestAnimationFrame = (cb) => {
+    frames.push(cb);
+    return frames.length;
+  };
+  g.addEventListener = () => {};
+  g.removeEventListener = () => {};
+  return { frames, restore: () => Object.assign(g, saved) };
+}
+
+/** Ids del HUD y del documento que boot() necesita. */
+function bootElements() {
+  return {
+    game: fakeCanvas(),
+    overlay: fakeElement('overlay'),
+    'audio-prompt': fakeElement('audio-prompt'),
+    'hud-health': fakeElement('hud-health'),
+    'hud-stamina': fakeElement('hud-stamina'),
+    'hud-hunger': fakeElement('hud-hunger'),
+    'hud-thirst': fakeElement('hud-thirst'),
+    'hud-growth': fakeElement('hud-growth'),
+    'hud-stage': fakeElement('hud-stage'),
+    'hud-status': fakeElement('hud-status'),
+  };
+}
+
+test('el juego arranca con DOM falso y un frame pinta el HUD', async () => {
+  const els = bootElements();
+  const env = installGlobals(els);
+  try {
+    await boot();
+    assert.strictEqual(env.frames.length, 1, 'el loop queda esperando el primer frame');
+    assert.ok(!els.overlay.textContent.startsWith('error:'), `overlay: ${els.overlay.textContent}`);
+    env.frames[0](performance.now() + 16);
+    const species = JSON.parse(readFileSync(path.join(root, 'data/species.json'), 'utf8'));
+    assert.strictEqual(els['hud-stage'].textContent, species.species.carnivoro_a.stages[0].name);
+    assert.strictEqual(els['hud-growth'].textContent, '0%');
+    assert.strictEqual(els['hud-status'].textContent, '');
+    assert.strictEqual(els['hud-health'].style.width, '100%');
+    assert.ok(!els.overlay.textContent.startsWith('error:'), `overlay: ${els.overlay.textContent}`);
+  } finally {
+    env.restore();
+  }
+});
+
+test('sin #game el arranque no lanza y avisa por #overlay', async () => {
+  const els = { overlay: fakeElement('overlay') };
+  const env = installGlobals(els);
+  try {
+    await boot();
+    assert.match(els.overlay.textContent, /faltan #game o #overlay/);
+    assert.strictEqual(env.frames.length, 0, 'sin canvas no hay loop');
+  } finally {
+    env.restore();
+  }
+});
+
+test('una config inicial inválida no arranca el juego, con archivo y ruta', async () => {
+  const els = bootElements();
+  const env = installGlobals(els);
+  /** @type {any} */
+  const g = globalThis;
+  const realFetch = g.fetch;
+  g.fetch = (input) => {
+    const url = String(input);
+    if (url.endsWith('data/species.json')) {
+      const bad = JSON.parse(readFileSync(path.join(root, 'data/species.json'), 'utf8'));
+      bad.species.carnivoro_a.stats.health = { min: 5, max: 3 };
+      return Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify(bad) });
+    }
+    return realFetch(input);
+  };
+  try {
+    await boot();
+    assert.match(els.overlay.textContent, /species\.json -> carnivoro_a\.stats\.health/);
+    assert.strictEqual(env.frames.length, 0, 'config inválida: no hay loop');
+  } finally {
+    env.restore();
+  }
+});
