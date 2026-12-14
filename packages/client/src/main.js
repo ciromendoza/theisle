@@ -118,6 +118,8 @@ function wireFirstGesture(game) {
     audio.unlock();
     const i = player * 2;
     audio.playAt('beacon', { xM: world.components.pos[i], yM: world.components.pos[i + 1] });
+    const prompt = document.getElementById('audio-prompt');
+    if (prompt) prompt.hidden = true;
     globalThis.removeEventListener('pointerdown', unlock);
     globalThis.removeEventListener('keydown', unlock);
   }

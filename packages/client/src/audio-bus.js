@@ -97,10 +97,15 @@ function startVoice(bus, config, eventId, xM, yM) {
  * @param {AudioConfig} config
  */
 function unlockBus(bus, config) {
-  if (bus.ctx) return;
-  bus.ctx = new AudioContext();
-  void bus.ctx.resume();
-  for (const p of bus.pending.splice(0)) startVoice(bus, config, p.eventId, p.xM, p.yM);
+  const ctx = bus.ctx ?? (bus.ctx = new AudioContext());
+  const flush = () => {
+    for (const p of bus.pending.splice(0)) startVoice(bus, config, p.eventId, p.xM, p.yM);
+  };
+  // Las voces arrancan recién con el contexto corriendo (Chrome difiere el
+  // arranque hasta el gesto); iniciar nodos suspendidos dispara el warning de
+  // autoplay y no suena hasta el resume.
+  if (ctx.state === 'running') flush();
+  else void ctx.resume().then(flush);
 }
 
 /**
@@ -140,8 +145,8 @@ function refreshVoices(bus, config) {
  */
 function playAtEvent(bus, config, eventId, pos) {
   const entry = { eventId, xM: pos.xM, yM: pos.yM };
-  if (!bus.ctx) bus.pending.push(entry);
-  else startVoice(bus, config, eventId, entry.xM, entry.yM);
+  if (bus.ctx && bus.ctx.state === 'running') startVoice(bus, config, eventId, entry.xM, entry.yM);
+  else bus.pending.push(entry);
   return {
     stop() {
       const i = bus.pending.indexOf(entry);
