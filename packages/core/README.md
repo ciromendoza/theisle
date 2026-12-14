@@ -21,13 +21,18 @@ Los tipos compartidos viven en `src/types.js` (solo JSDoc).
 ## Subconjunto de JSON Schema
 
 Soportado: `type` (`object`, `array`, `string`, `number`, `integer`,
-`boolean`), `required`, `properties`, `additionalProperties: false`, `items`,
-`minItems`, `maxItems`, `enum`, `minimum`, `maximum`, `default` (se aplican al
-validar; los valores por defecto viven en el esquema, nunca en el código).
+`boolean`), `required`, `properties`, `additionalProperties`, `items`,
+`minItems`, `maxItems`, `enum`, `minimum`, `maximum` y `default` (se aplican
+al validar; los valores por defecto viven en el esquema, nunca en el código).
+
+`additionalProperties` admite tres formas: `false` rechaza las claves extra;
+`true` (o ausente) las permite sin validar; como **esquema**, cada clave
+dinámica del objeto se valida contra él, con la ruta completa en el error
+(p. ej. `species.carnivoro_a.stats.health.max`) y con los defaults de ese
+esquema aplicados.
 
 NO soportado: `$ref`, `$defs`, `oneOf`, `anyOf`, `allOf`, `not`, `if/then/else`,
-`pattern`, `format`, `const`, `multipleOf`, `uniqueItems`, `type` como lista y
-`additionalProperties` como esquema.
+`pattern`, `format`, `const`, `multipleOf`, `uniqueItems` y `type` como lista.
 
 Las claves de esquema desconocidas para el validador (p. ej. `title`,
 `description`, `$schema`) se ignoran en la validación.
@@ -36,6 +41,12 @@ entiende (mapeo en `.vscode/settings.json`) y el validador propio solo su
 subconjunto. Los esquemas de `data/schema/` usan esta táctica para las claves
 decorativas; la longitud de `posM` la validan el validador propio y VS Code con
 `minItems`/`maxItems`.
+
+### Convenciones de los esquemas
+
+- Sin `$ref`: el validador no los resuelve; los tipos comunes se inlinean.
+- Un campo con `default` no va en `required`: el default lo completa.
+- Las claves dinámicas se validan con `additionalProperties` con esquema.
 
 ## ConfigStore
 

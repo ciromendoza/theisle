@@ -2,8 +2,9 @@
 /**
  * Validador de un subconjunto estándar de JSON Schema.
  * Soporta: type (object, array, string, number, integer, boolean), required,
- * properties, additionalProperties:false, items, minItems, maxItems, enum,
- * minimum, maximum y default.
+ * properties, additionalProperties (false, true o un esquema: cada clave
+ * dinámica se valida contra él con su ruta completa y con sus defaults),
+ * items, minItems, maxItems, enum, minimum, maximum y default.
  * Aplica los defaults del esquema al validar: los valores por defecto viven
  * en el esquema, nunca en el código. Los errores indican ruta y motivo.
  */
@@ -160,9 +161,17 @@ function validateObject(value, schema, path, errors) {
       out[key] = validateNode(clone(sub.default), sub, subPath, errors);
     }
   }
-  if (schema.additionalProperties === false) {
+  const extra = schema.additionalProperties;
+  if (extra === false) {
     for (const key of Object.keys(value)) {
       if (!(key in props)) errors.push(err(join(path, key), 'propiedad no permitida'));
+    }
+  } else if (extra && typeof extra === 'object') {
+    // Claves dinámicas: cada una se valida contra el esquema `extra`, con la
+    // ruta completa (p. ej. species.carnivoro_a.stats.health.max) y defaults.
+    for (const key of Object.keys(value)) {
+      if (key in props) continue;
+      out[key] = validateNode(value[key], extra, join(path, key), errors);
     }
   }
   return out;

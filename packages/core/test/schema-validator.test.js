@@ -139,3 +139,69 @@ test('rechaza tipos de esquema no soportados', () => {
   assert.strictEqual(r.ok, false);
   assert.match(r.errors[0].message, /no soportado/);
 });
+
+/** Esquema con claves dinámicas: additionalProperties como esquema. */
+const speciesSchema = {
+  type: 'object',
+  required: ['species'],
+  additionalProperties: false,
+  properties: {
+    species: {
+      type: 'object',
+      additionalProperties: {
+        type: 'object',
+        required: ['diet', 'stats'],
+        properties: {
+          diet: { type: 'string', enum: ['carnivoro', 'herbivoro'] },
+          stats: {
+            type: 'object',
+            required: ['health'],
+            properties: {
+              health: {
+                type: 'object',
+                required: ['max'],
+                properties: {
+                  max: { type: 'number', minimum: 1 },
+                  regen: { type: 'number', default: 0 },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
+test('valida un mapa de claves dinamicas y aplica los defaults de su esquema', () => {
+  const r = validateSchema({
+    species: {
+      carnivoro_a: { diet: 'carnivoro', stats: { health: { max: 10 } } },
+      herbivoro_b: { diet: 'herbivoro', stats: { health: { max: 5, regen: 1 } } },
+    },
+  }, speciesSchema);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.errors.length, 0);
+  assert.strictEqual(r.value.species.carnivoro_a.stats.health.regen, 0);
+  assert.strictEqual(r.value.species.herbivoro_b.stats.health.regen, 1);
+});
+
+test('rechaza un tipo incorrecto en una clave dinamica con la ruta completa', () => {
+  const r = validateSchema({
+    species: { carnivoro_a: { diet: 'carnivoro', stats: { health: { max: 'alto' } } } },
+  }, speciesSchema);
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.errors[0].path, 'species.carnivoro_a.stats.health.max');
+  assert.match(formatErrors('species.json', r.errors),
+    /species\.json -> species\.carnivoro_a\.stats\.health\.max: se esperaba number/);
+});
+
+test('rechaza un campo faltante en una clave dinamica e indica archivo y ruta', () => {
+  const r = validateSchema({
+    species: { carnivoro_a: { stats: { health: { max: 10 } } } },
+  }, speciesSchema);
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.errors[0].path, 'species.carnivoro_a.diet');
+  assert.match(formatErrors('species.json', r.errors),
+    /species\.json -> species\.carnivoro_a\.diet: falta la propiedad requerida/);
+});
