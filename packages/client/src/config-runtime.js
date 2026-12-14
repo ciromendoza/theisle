@@ -121,10 +121,12 @@ function startWatching(state) {
 }
 
 /**
+ * `fetch` se captura con bind: un fetch nativo suelto pierde el `this` y el
+ * navegador lanza "Illegal invocation" al llamarlo como método de otro objeto.
  * @param {{ baseUrl?: string, fetchImpl?: typeof fetch, eventSourceFactory?: (url: string) => EventSource }} [options]
  * @returns {ConfigRuntime}
  */
-export function createConfigRuntime({ baseUrl = '', fetchImpl = globalThis.fetch, eventSourceFactory } = {}) {
+export function createConfigRuntime({ baseUrl = '', fetchImpl = globalThis.fetch.bind(globalThis), eventSourceFactory } = {}) {
   /** @type {RuntimeState} */
   const state = {
     baseUrl,
