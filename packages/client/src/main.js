@@ -12,7 +12,16 @@
  */
 
 import { createWorld } from '../../core/src/index.js';
-import { createFixedStepLoop, createMovementSystem } from '../../sim/src/index.js';
+import {
+  createFixedStepLoop,
+  createMovementSystem,
+  createMetabolismSystem,
+  createGrowthSystem,
+  createSpeciesRegistry,
+  spawnDino,
+  componentsOf,
+  stageOf,
+} from '../../sim/src/index.js';
 import { createConfigRuntime } from './config-runtime.js';
 import { createInput } from './input.js';
 import { assertRenderer } from './renderer.js';
@@ -21,8 +30,11 @@ import { createProceduralAtlas } from './procedural-atlas.js';
 import { createScene } from './scene.js';
 import { createAudioBus } from './audio-bus.js';
 import { createDebugOverlay } from './debug-overlay.js';
+import { createHud, drawHud } from './hud.js';
 
 /** @typedef {import('./config-runtime.js').ConfigRuntime} ConfigRuntime */
+/** @typedef {import('../../sim/src/components.js').SpeciesRegistry} SpeciesRegistry */
+/** @typedef {import('./hud.js').HudPlayer} HudPlayer */
 /** @typedef {ReturnType<typeof createRenderer>} RendererBundle */
 /** @typedef {ReturnType<typeof setupGame>} Game */
 /** @typedef {ReturnType<typeof createProceduralAtlas>} Atlas */
@@ -75,6 +87,51 @@ function swapCanvas(oldCanvas) {
 }
 
 /**
+ * Respawn del dino con la especie y el growth inicial del entity config.
+ * @param {ConfigRuntime} runtime
+ * @param {World} world
+ * @param {SpeciesRegistry} registry
+ * @param {number} player
+ */
+function spawnPlayer(runtime, world, registry, player) {
+  const cfgs = runtime.getConfigs();
+  const name = cfgs.entity.species;
+  spawnDino(world, player, {
+    registry,
+    name,
+    startGrowth: cfgs.entity.startGrowth,
+    species: cfgs.species[name],
+    curves: cfgs.curves.curves,
+  });
+  const i = player * 2;
+  world.components.pos[i] = 0;
+  world.components.pos[i + 1] = 0;
+  world.components.posPrev[i] = 0;
+  world.components.posPrev[i + 1] = 0;
+}
+
+/**
+ * Estado del jugador para el HUD, con la etapa según el growth.
+ * @param {Game} game
+ * @returns {HudPlayer}
+ */
+function hudStateOf(game) {
+  const { world, player, runtime } = game;
+  const c = componentsOf(world);
+  const cfgs = runtime.getConfigs();
+  const sp = cfgs.species && cfgs.entity ? cfgs.species[cfgs.entity.species] : undefined;
+  return {
+    health: c.health[player], maxHealth: c.maxHealth[player],
+    stamina: c.stamina[player], maxStamina: c.maxStamina[player],
+    hunger: c.hunger[player], maxHunger: c.maxHunger[player],
+    thirst: c.thirst[player], maxThirst: c.maxThirst[player],
+    growth: c.growth[player],
+    stage: sp ? stageOf(sp.stages, c.growth[player]) : '',
+    isDead: c.isDead[player] === 1,
+  };
+}
+
+/**
  * @param {ConfigRuntime} runtime
  * @param {HTMLElement} overlayRoot
  * @param {Atlas} atlas
@@ -82,21 +139,33 @@ function swapCanvas(oldCanvas) {
  */
 function setupGame(runtime, overlayRoot, atlas) {
   const world = createWorld({ capacity: 8 });
+  const registry = createSpeciesRegistry();
   const player = world.createEntity();
+  spawnPlayer(runtime, world, registry, player);
   const input = createInput();
-  const movement = createMovementSystem(() => runtime.get('entity'));
+  const getGameConfigs = () => runtime.getConfigs();
+  const movement = createMovementSystem(getGameConfigs);
+  const metabolism = createMetabolismSystem(getGameConfigs);
+  const growth = createGrowthSystem(getGameConfigs);
   /** @type {FrameStats} */
   const stats = { simMs: 0, frameMs: 0, lastTs: performance.now() };
   const loop = createFixedStepLoop({
-    step: (dt) => movement(world, dt),
+    step: (dt) => {
+      movement(world, dt);
+      metabolism(world, dt);
+      growth(world, dt);
+    },
     simConfig: () => runtime.get('sim'),
   });
   return {
-    runtime, world, player, input, loop, stats,
+    runtime, world, player, input, loop, stats, registry,
+    spawn: () => spawnPlayer(runtime, world, registry, player),
+    hud: createHud(),
     scene: createScene({
       world,
       playerEntity: player,
-      getEntityConfig: () => runtime.get('entity'),
+      getPlayerGrowth: () => componentsOf(world).growth[player],
+      getGameConfigs,
       getRenderConfig: () => runtime.get('render'),
       getAudioConfig: () => runtime.get('audio'),
       getAtlas: () => atlas,
@@ -134,18 +203,21 @@ function startFrameLoop(session) {
   const game = session.game;
   /** @param {number} ts */
   function frame(ts) {
-    const { stats, loop, scene, input, world, player, audio, overlay } = game;
+    const { stats, loop, scene, input, world, player, audio, overlay, hud } = game;
     const intervalMs = ts - stats.lastTs;
     stats.lastTs = ts;
     stats.frameMs = intervalMs;
     const intent = input.readIntent();
-    world.components.intent[player * 2] = intent.x;
-    world.components.intent[player * 2 + 1] = intent.y;
+    const c = componentsOf(world);
+    c.intent[player * 2] = intent.x;
+    c.intent[player * 2 + 1] = intent.y;
+    c.intentRun[player] = intent.run ? 1 : 0;
     const t0 = performance.now();
     const result = loop.advance(intervalMs / 1000);
     stats.simMs = performance.now() - t0;
     const listener = scene.render(session.bundle.renderer, result.alpha);
     audio.setListener(listener);
+    drawHud(hud, hudStateOf(game));
     const s = session.bundle.renderer.getStats();
     overlay.update({
       frameMs: performance.now() - t0,
@@ -206,6 +278,7 @@ async function boot() {
   wireFirstGesture(session.game);
   runtime.onChange('audio', '', () => session.game.audio.refresh());
   runtime.onChange('render', 'renderer', () => swapRenderer(session, runtime));
+  runtime.onChange('entity', 'species', () => session.game.spawn());
   if (isLocalDevHost()) runtime.startWatching();
   startFrameLoop(session);
 }

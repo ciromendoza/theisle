@@ -1,0 +1,16 @@
+{
+  "$schema": "./schema/metabolism.schema.json",
+  "version": 1,
+  "multipliers": {
+    "hunger": { "rest": 0.6, "walk": 1, "run": 1.8 },
+    "thirst": { "rest": 0.6, "walk": 1, "run": 1.8 }
+  },
+  "hungerDamagePerSec": 2,
+  "thirstDamagePerSec": 2,
+  "stamina": {
+    "runDrainPerSec": 12,
+    "regenPerSecRest": 8,
+    "regenPerSecWalk": 4,
+    "runResumeRatio": 0.25
+  }
+}

@@ -1,0 +1,122 @@
+// @ts-check
+/**
+ * Curvas, stats por crecimiento, etapas y avance de growth (puro). Una curva
+ * es una tabla de puntos [x, y] con x ascendente en [0, 1]; se evalúa lineal
+ * por tramos y el x se recorta fuera de rango. Un stat {min, max, curve} vale
+ * lerp(min, max, curva(growth)). Sin DOM, sin relojes, sin azar.
+ */
+
+/** @typedef {{ min: number, max: number, curve?: string }} StatField */
+/** @typedef {{ name: string, fromGrowth: number }} Stage */
+/** @typedef {{ timeToAdultSec: number, curve?: string }} GrowthConfig */
+/** @typedef {Record<string, number[][]>} CurvesMap */
+
+/**
+ * @typedef {Object} SpeciesConfig
+ * @property {string} diet
+ * @property {Stage[]} stages
+ * @property {GrowthConfig} growth
+ * @property {{ health: StatField, stamina: StatField, speedWalk: StatField, speedRun: StatField, mass: StatField, sizeM: StatField }} stats
+ * @property {{ hungerCapacity: StatField, thirstCapacity: StatField, hungerDrainPerSec: StatField, thirstDrainPerSec: StatField }} metabolism
+ * @property {string} color
+ */
+
+/**
+ * @typedef {Object} MetabolismConfig
+ * @property {{ hunger: Record<string, number>, thirst: Record<string, number> }} multipliers
+ * @property {number} hungerDamagePerSec
+ * @property {number} thirstDamagePerSec
+ * @property {{ runDrainPerSec: number, regenPerSecRest: number, regenPerSecWalk: number, runResumeRatio: number }} stamina
+ */
+
+/**
+ * @typedef {Object} GameConfigs
+ * @property {{ species: string, startGrowth: number }} [entity]
+ * @property {Record<string, SpeciesConfig>} [species]
+ * @property {{ curves: CurvesMap }} [curves]
+ * @property {MetabolismConfig} [metabolism]
+ */
+
+/**
+ * Evalúa una tabla de puntos [x, y] en `x`, lineal por tramos.
+ * @param {number[][]} points
+ * @param {number} x
+ * @returns {number}
+ */
+export function evalCurve(points, x) {
+  const xc = Math.min(1, Math.max(0, x));
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (xc <= first[0]) return first[1];
+  if (xc >= last[0]) return last[1];
+  for (let i = 1; i < points.length; i += 1) {
+    const [x1, y1] = points[i];
+    if (xc <= x1) {
+      const [x0, y0] = points[i - 1];
+      return y0 + ((y1 - y0) * (xc - x0)) / (x1 - x0);
+    }
+  }
+  return last[1];
+}
+
+/**
+ * Valor de un stat {min, max, curve} para un growth dado (curve default
+ * "linear"; si faltara la tabla se interpola directo, la semántica la valida).
+ * @param {StatField} field
+ * @param {number} growth
+ * @param {CurvesMap} curves
+ * @returns {number}
+ */
+export function statAt(field, growth, curves) {
+  const points = curves[field.curve ?? 'linear'];
+  const t = points ? evalCurve(points, growth) : growth;
+  return field.min + (field.max - field.min) * t;
+}
+
+/**
+ * Todos los valores resueltos de una especie para un growth dado.
+ * @param {SpeciesConfig} species
+ * @param {number} growth
+ * @param {CurvesMap} curves
+ */
+export function statsAt(species, growth, curves) {
+  const s = species.stats;
+  const m = species.metabolism;
+  return {
+    health: statAt(s.health, growth, curves),
+    stamina: statAt(s.stamina, growth, curves),
+    speedWalk: statAt(s.speedWalk, growth, curves),
+    speedRun: statAt(s.speedRun, growth, curves),
+    mass: statAt(s.mass, growth, curves),
+    sizeM: statAt(s.sizeM, growth, curves),
+    hungerCapacity: statAt(m.hungerCapacity, growth, curves),
+    thirstCapacity: statAt(m.thirstCapacity, growth, curves),
+    hungerDrainPerSec: statAt(m.hungerDrainPerSec, growth, curves),
+    thirstDrainPerSec: statAt(m.thirstDrainPerSec, growth, curves),
+  };
+}
+
+/**
+ * Nombre de la etapa para un growth: la última cuyo fromGrowth <= growth.
+ * @param {Stage[]} stages
+ * @param {number} growth
+ * @returns {string}
+ */
+export function stageOf(stages, growth) {
+  let name = stages[0].name;
+  for (const stage of stages) {
+    if (growth >= stage.fromGrowth) name = stage.name;
+  }
+  return name;
+}
+
+/**
+ * Avance de growth: dt / timeToAdultSec, hasta 1.
+ * @param {number} growth
+ * @param {number} dtSeconds
+ * @param {number} timeToAdultSec
+ * @returns {number}
+ */
+export function nextGrowth(growth, dtSeconds, timeToAdultSec) {
+  return Math.min(1, growth + dtSeconds / timeToAdultSec);
+}

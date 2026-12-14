@@ -1,61 +1,91 @@
 // @ts-check
+/**
+ * Movimiento: velocidad por especie y growth, run solo con canRun, muerto quieto.
+ */
 import test from 'node:test';
 import assert from 'node:assert';
 import { createWorld } from '../../core/src/index.js';
 import { createMovementSystem } from '../src/movement.js';
+import { createSpeciesRegistry, spawnDino, componentsOf } from '../src/components.js';
+
+/** @typedef {import('../src/curves.js').GameConfigs} GameConfigs */
+
+/** @type {GameConfigs} */
+const cfg = {
+  species: {
+    carnivoro_a: {
+      diet: 'carnivoro',
+      stages: [{ name: 'cria', fromGrowth: 0 }, { name: 'adulto', fromGrowth: 0.75 }],
+      growth: { timeToAdultSec: 60, curve: 'linear' },
+      stats: {
+        health: { min: 10, max: 20 }, stamina: { min: 10, max: 20 },
+        speedWalk: { min: 1, max: 2 }, speedRun: { min: 2, max: 4 },
+        mass: { min: 1, max: 2 }, sizeM: { min: 1, max: 2 },
+      },
+      metabolism: {
+        hungerCapacity: { min: 100, max: 200 }, thirstCapacity: { min: 100, max: 200 },
+        hungerDrainPerSec: { min: 2, max: 4 }, thirstDrainPerSec: { min: 2, max: 4 },
+      },
+      color: '#4fd1c5',
+    },
+  },
+  curves: { curves: { linear: [[0, 0], [1, 1]] } },
+};
 
 /**
- * Ejecuta una secuencia fija de pasos y devuelve la posición final.
- * @returns {[number, number]}
+ * @param {number} [startGrowth]
+ * @returns {{ world: import('../../core/src/types.js').World, id: number, c: import('../src/components.js').DinoComponents, move: ReturnType<typeof createMovementSystem> }}
  */
-function runSequence() {
-  const world = createWorld({ capacity: 4 });
+function spawnOne(startGrowth = 0) {
+  const world = createWorld({ capacity: 2 });
   const id = world.createEntity();
-  const system = createMovementSystem(() => ({ speedMps: 5 }));
-  const { intent, pos } = world.components;
-  intent[id * 2] = 0.6;
-  intent[id * 2 + 1] = -0.8;
-  for (let k = 0; k < 20; k += 1) system(world, 0.05);
-  return [pos[id * 2], pos[id * 2 + 1]];
+  spawnDino(world, id, {
+    registry: createSpeciesRegistry(),
+    name: 'carnivoro_a',
+    startGrowth,
+    species: cfg.species.carnivoro_a,
+    curves: cfg.curves.curves,
+  });
+  return { world, id, c: componentsOf(world), move: createMovementSystem(() => cfg) };
 }
 
-test('el movimiento es determinista: misma entrada, mismo resultado', () => {
-  assert.deepStrictEqual(runSequence(), runSequence());
+test('la velocidad caminando viene de speedWalk y el growth', () => {
+  const { world, id, c, move } = spawnOne();
+  c.intent[id * 2] = 1;
+  move(world, 1);
+  assert.strictEqual(world.components.pos[id * 2], 1);
 });
 
-test('avanza speedMps * dt por paso en la direccion de la intencion', () => {
-  const world = createWorld({ capacity: 2 });
-  const id = world.createEntity();
-  const system = createMovementSystem(() => ({ speedMps: 4 }));
-  world.components.intent[id * 2] = 1;
-  system(world, 0.5);
-  const { pos } = world.components;
-  assert.ok(Math.abs(pos[id * 2] - 2) < 1e-6);
-  assert.ok(Math.abs(pos[id * 2 + 1]) < 1e-6);
+test('corre con speedRun cuando la intención trae run y puede correr', () => {
+  const { world, id, c, move } = spawnOne();
+  c.intent[id * 2] = 1;
+  c.intentRun[id] = 1;
+  c.canRun[id] = 1;
+  move(world, 1);
+  assert.strictEqual(world.components.pos[id * 2], 2);
 });
 
-test('posPrev guarda la posicion del paso anterior', () => {
-  const world = createWorld({ capacity: 2 });
-  const id = world.createEntity();
-  const system = createMovementSystem(() => ({ speedMps: 1 }));
-  world.components.intent[id * 2] = 1;
-  system(world, 1);
-  system(world, 1);
-  const { pos, posPrev } = world.components;
-  assert.ok(Math.abs(posPrev[id * 2] - 1) < 1e-6);
-  assert.ok(Math.abs(pos[id * 2] - 2) < 1e-6);
+test('sin canRun camina aunque la intención traiga run', () => {
+  const { world, id, c, move } = spawnOne();
+  c.intent[id * 2] = 1;
+  c.intentRun[id] = 1;
+  c.canRun[id] = 0;
+  move(world, 1);
+  assert.strictEqual(world.components.pos[id * 2], 1);
 });
 
-test('las entidades destruidas no se mueven y las vivas se mueven aparte', () => {
-  const world = createWorld({ capacity: 4 });
-  const a = world.createEntity();
-  const b = world.createEntity();
-  world.destroyEntity(b);
-  const system = createMovementSystem(() => ({ speedMps: 2 }));
-  world.components.intent[a * 2] = 1;
-  world.components.intent[b * 2] = 1;
-  system(world, 1);
-  const { pos } = world.components;
-  assert.ok(Math.abs(pos[a * 2] - 2) < 1e-6);
-  assert.strictEqual(pos[b * 2], 0);
+test('con el growth al máximo la velocidad es la máxima de la especie', () => {
+  const { world, id, c, move } = spawnOne(1);
+  c.intent[id * 2] = 1;
+  move(world, 1);
+  assert.strictEqual(world.components.pos[id * 2], 2);
+});
+
+test('el dino muerto no se mueve', () => {
+  const { world, id, c, move } = spawnOne();
+  c.intent[id * 2] = 1;
+  c.intentRun[id] = 1;
+  c.isDead[id] = 1;
+  move(world, 1);
+  assert.strictEqual(world.components.pos[id * 2], 0);
 });

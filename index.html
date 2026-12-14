@@ -8,6 +8,14 @@
 </head>
 <body>
   <canvas id="game"></canvas>
+  <div id="hud" class="hud">
+    <div class="meter meter-health"><i id="hud-health"></i></div>
+    <div class="meter meter-stamina"><i id="hud-stamina"></i></div>
+    <div class="meter meter-hunger"><i id="hud-hunger"></i></div>
+    <div class="meter meter-thirst"><i id="hud-thirst"></i></div>
+    <div class="hud-line"><span id="hud-growth">0%</span> <span id="hud-stage"></span></div>
+    <div id="hud-status" class="hud-status"></div>
+  </div>
   <pre id="overlay" class="overlay"></pre>
   <div id="audio-prompt" class="prompt">click para activar el sonido</div>
   <div id="error" class="error" hidden></div>

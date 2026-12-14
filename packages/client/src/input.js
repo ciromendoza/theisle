@@ -1,13 +1,15 @@
 // @ts-check
 /**
- * Teclado → intención de movimiento (WASD y flechas), normalizada a longitud ≤ 1
- * para que las diagonales no sean más rápidas. +x = derecha, +y = abajo.
+ * Teclado → intención: movimiento (WASD y flechas) normalizado a longitud ≤ 1
+ * para que las diagonales no sean más rápidas, y run (Shift) para correr.
+ * +x = derecha, +y = abajo.
  */
 
 /**
  * @typedef {Object} InputState
  * @property {number} x Intención horizontal en [-1, 1].
  * @property {number} y Intención vertical en [-1, 1] (positivo = abajo).
+ * @property {boolean} run Shift sostenido: intención de correr.
  */
 
 /** @type {Record<string, string>} */
@@ -20,9 +22,10 @@ const KEY_MAP = {
 
 /**
  * @param {Set<string>} held Direcciones sostenidas.
+ * @param {boolean} run Shift sostenido.
  * @returns {InputState}
  */
-function readIntentOf(held) {
+function readIntentOf(held, run) {
   let x = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0);
   let y = (held.has('down') ? 1 : 0) - (held.has('up') ? 1 : 0);
   const len = Math.hypot(x, y);
@@ -30,7 +33,7 @@ function readIntentOf(held) {
     x /= len;
     y /= len;
   }
-  return { x, y };
+  return { x, y, run };
 }
 
 /**
@@ -40,31 +43,36 @@ function readIntentOf(held) {
 export function createInput(target = globalThis) {
   /** @type {Set<string>} */
   const held = new Set();
+  let run = false;
 
   /**
    * @param {Event} e
    */
   function onKeyDown(e) {
-    const dir = KEY_MAP[/** @type {KeyboardEvent} */ (e).code];
+    const key = /** @type {KeyboardEvent} */ (e);
+    const dir = KEY_MAP[key.code];
     if (dir) {
       held.add(dir);
       e.preventDefault();
     }
+    if (key.key === 'Shift') run = true;
   }
 
   /**
    * @param {Event} e
    */
   function onKeyUp(e) {
-    const dir = KEY_MAP[/** @type {KeyboardEvent} */ (e).code];
+    const key = /** @type {KeyboardEvent} */ (e);
+    const dir = KEY_MAP[key.code];
     if (dir) held.delete(dir);
+    if (key.key === 'Shift') run = false;
   }
 
   target.addEventListener('keydown', onKeyDown);
   target.addEventListener('keyup', onKeyUp);
 
   return {
-    readIntent: () => readIntentOf(held),
+    readIntent: () => readIntentOf(held, run),
     dispose: () => {
       target.removeEventListener('keydown', onKeyDown);
       target.removeEventListener('keyup', onKeyUp);

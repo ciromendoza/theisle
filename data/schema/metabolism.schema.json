@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "metabolism.json — metabolismo global",
+  "description": "Multiplicadores de hambre/sed por actividad, daño por segundo al llegar a cero y parámetros de stamina. Los números son marcadores a calibrar.",
+  "type": "object",
+  "required": ["version", "multipliers", "stamina"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Versión del formato de este archivo."
+    },
+    "multipliers": {
+      "type": "object",
+      "required": ["hunger", "thirst"],
+      "additionalProperties": false,
+      "description": "Multiplicador del drenaje según la actividad (rest, walk, run).",
+      "properties": {
+        "hunger": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "rest": { "type": "number", "minimum": 0, "default": 1 },
+            "walk": { "type": "number", "minimum": 0, "default": 1 },
+            "run": { "type": "number", "minimum": 0, "default": 1 }
+          }
+        },
+        "thirst": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "rest": { "type": "number", "minimum": 0, "default": 1 },
+            "walk": { "type": "number", "minimum": 0, "default": 1 },
+            "run": { "type": "number", "minimum": 0, "default": 1 }
+          }
+        }
+      }
+    },
+    "hungerDamagePerSec": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0,
+      "description": "Daño por segundo a la salud con el hambre en cero."
+    },
+    "thirstDamagePerSec": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0,
+      "description": "Daño por segundo a la salud con la sed en cero."
+    },
+    "stamina": {
+      "type": "object",
+      "required": ["runDrainPerSec"],
+      "additionalProperties": false,
+      "description": "Gasto y recuperación de stamina; runResumeRatio marca cuándo vuelve a poder correr.",
+      "properties": {
+        "runDrainPerSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Stamina por segundo mientras corre."
+        },
+        "regenPerSecRest": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "description": "Stamina por segundo en reposo."
+        },
+        "regenPerSecWalk": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "description": "Stamina por segundo caminando."
+        },
+        "runResumeRatio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.25,
+          "description": "Fracción del máximo de stamina para volver a poder correr."
+        }
+      }
+    }
+  }
+}

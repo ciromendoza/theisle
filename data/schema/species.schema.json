@@ -1,0 +1,178 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "species.json — especies",
+  "description": "Mapa nombre -> ficha de especie: etapas por growth, maduración, stats por growth (min..max con curva), tasas de metabolismo por growth y color. Los números son marcadores a calibrar.",
+  "type": "object",
+  "required": ["version", "species"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Versión del formato de este archivo."
+    },
+    "species": {
+      "type": "object",
+      "description": "Fichas de especie por nombre. El id numérico lo asigna el juego por nombre y es estable.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["diet", "stages", "growth", "stats", "metabolism", "color"],
+        "additionalProperties": false,
+        "properties": {
+          "diet": {
+            "type": "string",
+            "description": "Dieta declarada (carnivoro, herbivoro, omnivoro)."
+          },
+          "stages": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Etapa por growth: la primera con fromGrowth 0 y estrictamente ascendente (lo valida config-rules).",
+            "items": {
+              "type": "object",
+              "required": ["name", "fromGrowth"],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string" },
+                "fromGrowth": { "type": "number", "minimum": 0, "maximum": 1 }
+              }
+            }
+          },
+          "growth": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "timeToAdultSec": {
+                "type": "number",
+                "minimum": 0.1,
+                "default": 60,
+                "description": "Segundos de growth 0 a 1 (crecimiento lineal en el tiempo)."
+              },
+              "curve": {
+                "type": "string",
+                "default": "linear",
+                "description": "Curva declarada del progreso de growth (debe existir en curves.json)."
+              }
+            }
+          },
+          "stats": {
+            "type": "object",
+            "required": ["health", "stamina", "speedWalk", "speedRun", "mass", "sizeM"],
+            "additionalProperties": false,
+            "description": "Cada stat se interpola min..max según el growth, con la curva nombrada (default: linear).",
+            "properties": {
+              "health": {
+                "type": "object",
+                "required": ["min", "max"],
+                "additionalProperties": false,
+                "properties": {
+                  "min": { "type": "number" },
+                  "max": { "type": "number" },
+                  "curve": { "type": "string", "default": "linear" }
+                }
+              },
+              "stamina": {
+                "type": "object",
+                "required": ["min", "max"],
+                "additionalProperties": false,
+                "properties": {
+                  "min": { "type": "number" },
+                  "max": { "type": "number" },
+                  "curve": { "type": "string", "default": "linear" }
+                }
+              },
+              "speedWalk": {
+                "type": "object",
+                "required": ["min", "max"],
+                "additionalProperties": false,
+                "properties": {
+                  "min": { "type": "number" },
+                  "max": { "type": "number" },
+                  "curve": { "type": "string", "default": "linear" }
+                }
+              },
+              "speedRun": {
+                "type": "object",
+                "required": ["min", "max"],
+                "additionalProperties": false,
+                "properties": {
+                  "min": { "type": "number" },
+                  "max": { "type": "number" },
+                  "curve": { "type": "string", "default": "linear" }
+                }
+              },
+              "mass": {
+                "type": "object",
+                "required": ["min", "max"],
+                "additionalProperties": false,
+                "properties": {
+                  "min": { "type": "number" },
+                  "max": { "type": "number" },
+                  "curve": { "type": "string", "default": "linear" }
+                }
+              },
+              "sizeM": {
+                "type": "object",
+                "required": ["min", "max"],
+                "additionalProperties": false,
+                "properties": {
+                  "min": { "type": "number", "minimum": 0 },
+                  "max": { "type": "number", "minimum": 0 },
+                  "curve": { "type": "string", "default": "linear" }
+                }
+              }
+            }
+          },
+          "metabolism": {
+            "type": "object",
+            "required": ["hungerCapacity", "thirstCapacity", "hungerDrainPerSec", "thirstDrainPerSec"],
+            "additionalProperties": false,
+            "description": "Capacidades y drenajes por growth (min..max, curva linear).",
+            "properties": {
+              "hungerCapacity": {
+                "type": "object",
+                "required": ["min", "max"],
+                "additionalProperties": false,
+                "properties": {
+                  "min": { "type": "number", "minimum": 0 },
+                  "max": { "type": "number", "minimum": 0 }
+                }
+              },
+              "thirstCapacity": {
+                "type": "object",
+                "required": ["min", "max"],
+                "additionalProperties": false,
+                "properties": {
+                  "min": { "type": "number", "minimum": 0 },
+                  "max": { "type": "number", "minimum": 0 }
+                }
+              },
+              "hungerDrainPerSec": {
+                "type": "object",
+                "required": ["min", "max"],
+                "additionalProperties": false,
+                "properties": {
+                  "min": { "type": "number", "minimum": 0 },
+                  "max": { "type": "number", "minimum": 0 }
+                }
+              },
+              "thirstDrainPerSec": {
+                "type": "object",
+                "required": ["min", "max"],
+                "additionalProperties": false,
+                "properties": {
+                  "min": { "type": "number", "minimum": 0 },
+                  "max": { "type": "number", "minimum": 0 }
+                }
+              }
+            }
+          },
+          "color": {
+            "type": "string",
+            "description": "Color CSS del dino (hex). El validador no valida formato."
+          }
+        }
+      }
+    }
+  }
+}

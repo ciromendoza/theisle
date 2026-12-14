@@ -14,7 +14,7 @@ Los tipos compartidos viven en `src/types.js` (solo JSDoc).
   misma semilla, misma secuencia.
 - `validateSchema(value, schema)` → `{ ok, errors, value }`, con los defaults
   del esquema aplicados en `value`. Cada error es `{ path, message }` con
-  rutas como `speedMps`, `events.beacon.gain` o `posM[1]`.
+  rutas como `species`, `events.beacon.gain` o `posM[1]`.
 - `formatErrors(fileName, errors)` → texto con archivo, ruta y motivo.
 - `ConfigStore` (y `ConfigError`) → ver más abajo.
 

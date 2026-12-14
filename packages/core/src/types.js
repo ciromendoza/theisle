@@ -9,9 +9,8 @@
  * Configuración de la entidad controlable (data/entity.json).
  * @typedef {Object} EntityConfig
  * @property {number} version Versión del formato.
- * @property {number} speedMps Velocidad en metros por segundo.
- * @property {number} sizeM Tamaño lateral en metros.
- * @property {string} color Color CSS del cuadrado.
+ * @property {string} species Clave de la especie en species.json.
+ * @property {number} [startGrowth] Growth inicial (0 = cria, 1 = adulto; default 0).
  */
 
 /**

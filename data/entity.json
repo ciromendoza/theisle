@@ -1,7 +1,6 @@
 {
   "$schema": "./schema/entity.schema.json",
   "version": 1,
-  "speedMps": 5,
-  "sizeM": 1,
-  "color": "#4fd1c5"
+  "species": "carnivoro_a",
+  "startGrowth": 0
 }

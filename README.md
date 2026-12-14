@@ -4,29 +4,37 @@ Survival 2D top-down de dinosaurios con motor propio en JavaScript. Sin
 dependencias: solo Node (módulos nativos) y APIs del navegador, sin bundler ni
 paso de compilación.
 
-Este paso (M2) es el núcleo mínimo: un cuadrado controlable con WASD, cuya
-velocidad sale de `data/entity.json` validado, dibujado por una interfaz
-`Renderer`, con un beacon sonoro fijo en el mapa que se panea y atenúa según
-la posición del cuadrado. Sin red, sin dinosaurio, sin mapa todavía.
+Este paso (M3a) es el dino: un carnivoro_a de `data/species.json` con stats
+según el growth (0 = cría, 1 = adulto; sube con el tiempo vivo y en un minuto
+se ve crecer y cambiar de etapa). Shift corre gastando stamina (a cero deja de
+correr hasta recuperar el porcentaje configurado); el hambre y la sed bajan con
+la actividad, dañan la salud al llegar a cero y con la salud en cero el dino
+muere. El HUD muestra todo. Sin agua ni comida que consumir (M3b), sin
+combate, sin red, sin mapa.
 
 ## Correr
 
-- `npm run dev` → abrir http://127.0.0.1:8080 (WASD o flechas para moverse).
-  No funciona abriendo `index.html` con `file://` (módulos ES + fetch) y está
-  bien así. El audio arranca con el primer click (política de autoplay).
+- `npm run dev` → abrir http://127.0.0.1:8080 (WASD o flechas para moverse,
+  Shift para correr). No funciona abriendo `index.html` con `file://` (módulos
+  ES + fetch) y está bien así. El audio arranca con el primer click.
 - `npm test` → tests con `node:test`, sin instalar nada.
 
 ## Estructura
 
-- `data/` — única fuente de verdad: `entity.json`, `audio.json`, `sim.json`,
-  `render.json` y sus esquemas en `data/schema/`. Cero constantes de juego en
-  el código.
+- `data/` — única fuente de verdad: `entity.json` (especie del jugador y
+  growth inicial), `species.json` (fichas por especie: etapas, maduración,
+  stats por growth, tasas de metabolismo, color), `curves.json` (tablas de
+  curvas nombradas), `metabolism.json` (multiplicadores por actividad, daño
+  por hambre/sed, stamina), `audio.json`, `sim.json`, `render.json`,
+  `atlas.json` y sus esquemas en `data/schema/`. Cero constantes de juego en
+  el código: los números son marcadores a calibrar y viven acá (los defaults
+  de cada campo viven en su esquema).
 - `packages/core` — ECS, RNG, validador de JSON Schema (subconjunto) y
   `ConfigStore`. No importa nada.
-- `packages/sim` — loop de paso fijo y movimiento, headless y determinista.
-  Depende solo de `core`.
-- `packages/client` — input, renderer Canvas 2D, escena, audio posicional,
-  overlay de debug y orquestación. Va sobre `sim` y `core`.
+- `packages/sim` — loop de paso fijo, curvas/stats por growth, movimiento,
+  metabolismo y crecimiento: headless y determinista. Depende solo de `core`.
+- `packages/client` — input, renderers, escena, HUD del dino, audio
+  posicional, config en caliente y orquestación. Va sobre `sim` y `core`.
 - `tools/dev-server.mjs` — servidor estático + SSE, solo `node:http` y
   `node:fs`, únicamente en 127.0.0.1.
 
@@ -36,11 +44,15 @@ Regla de dependencias: `client → sim → core → nada`.
 
 - Cambiar un JSON de `data/` y guardarlo se aplica sin refrescar la página:
   el servidor avisa por `/__events`, el cliente vuelve a pedir el JSON, lo
-  valida y lo aplica.
+  valida (esquema + reglas semánticas) y lo aplica.
 - Si el JSON nuevo es inválido, se conserva la última configuración válida y
-  el error aparece en el overlay de debug.
-- Si un JSON es inválido al arrancar, el juego NO arranca y muestra el error
-  con archivo y ruta en pantalla.
+  el error aparece en el overlay, con archivo y ruta.
+- Si un JSON es inválido al arrancar (por ejemplo `species.json` con min > max
+  en un par de stats), el juego NO arranca y muestra el error con archivo y
+  ruta en pantalla.
+- Cambiar `timeToAdultSec` o las curvas cambia el comportamiento en caliente,
+  sin refrescar y sin reiniciar el dino (los valores conservan su proporción
+  al cambiar un máximo). Solo un cambio de `entity.species` respawnea el dino.
 - Cambios en archivos `.js`, `.css`, `.html` o en `data/schema/*.schema.json`
   requieren refrescar la página a mano.
 
@@ -52,7 +64,10 @@ multiplayer (única dependencia prevista, con su ADR).
 
 ## Comandos de verificación
 
-- `npm test` — tests del validador, `ConfigStore`, movimiento determinista,
-  loop de paso fijo, fórmulas de audio espacial y dev-server (403 ante `../`).
+- `npm test` — tests del validador, `ConfigStore`, curvas y stats por growth,
+  etapas, crecimiento determinista, stamina, hambre/sed y muerte, reglas
+  semánticas (con archivo y ruta), registry estable de especies, movimiento,
+  loop de paso fijo, fórmulas de audio, config en caliente, ids del HTML y
+  dev-server (403 ante `../`).
 - `grep -rn "document\|window\|AudioContext\|performance.now\|Date.now\|Math.random" packages/core packages/sim`
   — no debe devolver nada (core y sim sin DOM, sin relojes ni azar del entorno).

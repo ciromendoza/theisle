@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "curves.json — tablas de curvas",
+  "description": "Curvas nombradas como puntos [x, y]. Fuera del rango se interpola lineal entre puntos y se recorta a los extremos. La semántica de x (primer 0, último 1, estrictamente ascendente, en [0, 1]) la valida config-rules.",
+  "type": "object",
+  "required": ["version", "curves"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Versión del formato de este archivo."
+    },
+    "curves": {
+      "type": "object",
+      "description": "Mapa nombre -> tabla de puntos [x, y] con al menos 2 puntos.",
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 2,
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "number" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "$schema": "./schema/species.schema.json",
+  "version": 1,
+  "species": {
+    "carnivoro_a": {
+      "diet": "carnivoro",
+      "stages": [
+        { "name": "cria", "fromGrowth": 0 },
+        { "name": "juvenil", "fromGrowth": 0.25 },
+        { "name": "subadulto", "fromGrowth": 0.6 },
+        { "name": "adulto", "fromGrowth": 0.9 }
+      ],
+      "growth": {
+        "timeToAdultSec": 60,
+        "curve": "linear"
+      },
+      "stats": {
+        "health": { "min": 100, "max": 200 },
+        "stamina": { "min": 60, "max": 120 },
+        "speedWalk": { "min": 2, "max": 3.5, "curve": "ease_out" },
+        "speedRun": { "min": 4, "max": 7, "curve": "ease_out" },
+        "mass": { "min": 30, "max": 250 },
+        "sizeM": { "min": 0.6, "max": 1.4, "curve": "ease_out" }
+      },
+      "metabolism": {
+        "hungerCapacity": { "min": 100, "max": 160 },
+        "thirstCapacity": { "min": 100, "max": 160 },
+        "hungerDrainPerSec": { "min": 0.15, "max": 0.25 },
+        "thirstDrainPerSec": { "min": 0.15, "max": 0.25 }
+      },
+      "color": "#d9644a"
+    }
+  }
+}
