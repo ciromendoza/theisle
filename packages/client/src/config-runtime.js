@@ -59,7 +59,8 @@ function joinUrl(base, relPath) {
 async function fetchText(state, relPath) {
   const res = await state.fetchImpl(joinUrl(state.baseUrl, relPath), { cache: 'no-store' });
   if (!res.ok) throw new Error(`no se pudo leer ${relPath} (HTTP ${res.status})`);
-  return res.text();
+  // Tolera un BOM (U+FEFF) al inicio del texto servido.
+  return (await res.text()).replace(/^\uFEFF/, '');
 }
 
 /**
