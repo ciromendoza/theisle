@@ -1,0 +1,95 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "world.json — mundo: agua, comida e interacción",
+  "description": "Puntos de agua y nodos de comida del plano, y parámetros de interacción. Los números son marcadores a calibrar.",
+  "type": "object",
+  "required": ["version", "interaction", "waterPoints", "foodNodes"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Versión del formato de este archivo."
+    },
+    "interaction": {
+      "type": "object",
+      "required": ["drinkPerSec"],
+      "additionalProperties": false,
+      "description": "Parámetros de beber/comer.",
+      "properties": {
+        "requireStill": {
+          "type": "boolean",
+          "default": true,
+          "description": "Si es true, no se bebe ni se come con intención de movimiento."
+        },
+        "drinkPerSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Sed recuperada por segundo manteniendo E cerca del agua."
+        }
+      }
+    },
+    "waterPoints": {
+      "type": "array",
+      "description": "Puntos de agua fijos del plano.",
+      "items": {
+        "type": "object",
+        "required": ["id", "posM"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identificador único del punto (lo valida config-rules)."
+          },
+          "posM": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Posición [x, y] en metros."
+          },
+          "interactRadiusM": {
+            "type": "number",
+            "minimum": 0,
+            "default": 2,
+            "description": "Radio de interacción en metros (también su radio de dibujo)."
+          },
+          "color": {
+            "type": "string",
+            "default": "#38bdf8",
+            "description": "Color CSS del punto (hex)."
+          }
+        }
+      }
+    },
+    "foodNodes": {
+      "type": "array",
+      "description": "Nodos de comida del plano; el radio y el color salen del tipo en foods.json.",
+      "items": {
+        "type": "object",
+        "required": ["id", "food", "posM"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identificador único del nodo (lo valida config-rules)."
+          },
+          "food": {
+            "type": "string",
+            "description": "Tipo de comida en foods.json (lo valida config-rules)."
+          },
+          "posM": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Posición [x, y] en metros."
+          }
+        }
+      }
+    }
+  }
+}

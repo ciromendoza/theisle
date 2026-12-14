@@ -118,6 +118,7 @@ function bootElements() {
     'hud-thirst': fakeElement('hud-thirst'),
     'hud-growth': fakeElement('hud-growth'),
     'hud-stage': fakeElement('hud-stage'),
+    'hud-hint': fakeElement('hud-hint'),
     'hud-status': fakeElement('hud-status'),
   };
 }
@@ -172,6 +173,56 @@ test('una config inicial inválida no arranca el juego, con archivo y ruta', asy
     await boot();
     assert.match(els.overlay.textContent, /species\.json -> carnivoro_a\.stats\.health/);
     assert.strictEqual(env.frames.length, 0, 'config inválida: no hay loop');
+  } finally {
+    env.restore();
+  }
+});
+
+test('la pista de interacción se calcula en el spawn y el mundo se dibuja en círculos', async () => {
+  const els = bootElements();
+  const env = installGlobals(els);
+  try {
+    const session = await boot();
+    assert.ok(session);
+    /** @type {any[]} */
+    const circleBatches = [];
+    const renderer = /** @type {any} */ (session.bundle.renderer);
+    const orig = renderer.drawCircles.bind(renderer);
+    renderer.drawCircles = (/** @type {any[]} */ items) => {
+      circleBatches.push(items);
+      return orig(items);
+    };
+    env.frames[0](performance.now() + 16);
+    assert.strictEqual(els['hud-hint'].textContent, 'E: beber', 'el spawn cae dentro del radio de water_a');
+    assert.strictEqual(circleBatches.length, 1, 'un batch de círculos por frame');
+    assert.strictEqual(circleBatches[0].length, 6, 'agua (2) + nodos de comida (3) + beacon');
+    const i = session.game.player * 2;
+    session.game.world.components.pos[i] = 100;
+    session.game.world.components.pos[i + 1] = 100;
+    env.frames[1](performance.now() + 32);
+    assert.strictEqual(els['hud-hint'].textContent, '', 'sin objetivo en rango no hay pista');
+    session.game.world.components.pos[i] = -5;
+    session.game.world.components.pos[i + 1] = 4;
+    env.frames[2](performance.now() + 48);
+    assert.strictEqual(els['hud-hint'].textContent, 'E: comer', 'carcass_1 para un carnívoro');
+  } finally {
+    env.restore();
+  }
+});
+
+test('la pista del HUD no se muestra con el dino muerto', async () => {
+  const els = bootElements();
+  const env = installGlobals(els);
+  try {
+    const session = await boot();
+    assert.ok(session);
+    session.game.world.components.isDead[session.game.player] = 1;
+    env.frames[0](performance.now() + 16);
+    assert.strictEqual(els['hud-hint'].textContent, '', 'sin pista con el dino muerto');
+    assert.strictEqual(els['hud-status'].textContent, 'MUERTO');
+    session.game.world.components.isDead[session.game.player] = 0;
+    env.frames[1](performance.now() + 32);
+    assert.strictEqual(els['hud-hint'].textContent, 'E: beber', 'vivo, la pista vuelve');
   } finally {
     env.restore();
   }

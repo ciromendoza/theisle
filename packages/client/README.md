@@ -5,17 +5,19 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
 
 ## Módulos
 
-- `config-runtime.js` → carga y valida `data/*.json` con un `ConfigStore` por
-  archivo (lectura por fetch inyectada) y los recarga al evento SSE
-  `config-changed`. Por archivo: parsear → validar esquema → chequear las
-  reglas semánticas del juego (`checkGameConfig` de sim) contra la config
-  vigente → aplicar. La carga inicial inválida lanza (no arranca); una recarga
-  inválida conserva la última config válida y queda en el overlay, siempre con
-  archivo y ruta. `getConfigs()` devuelve la config de juego para los sistemas
-  (mapa de especies desempaquetado). Sin `/__events` el hot reload se
+- `config-runtime.js` → carga y valida los diez archivos de `data/` (`sim`,
+  `entity`, `species`, `curves`, `metabolism`, `foods`, `world`, `audio`,
+  `render`, `atlas`) con un `ConfigStore` por archivo (lectura por fetch
+  inyectada) y los recarga al evento SSE `config-changed`. Por archivo:
+  parsear → validar esquema → chequear las reglas semánticas del juego
+  (`checkGameConfig` de sim) contra la config vigente → aplicar. La carga
+  inicial inválida lanza (no arranca); una recarga inválida conserva la
+  última config válida y queda en el overlay, siempre con archivo y ruta.
+  `getConfigs()` devuelve la config de juego para los sistemas (mapa de
+  especies y de comidas desempaquetados). Sin `/__events` el hot reload se
   desactiva en silencio.
 - `input.js` → teclado (WASD y flechas) a intención normalizada + `run`
-  (Shift) para correr.
+  (Shift) para correr + `interact` (E) para beber/comer.
 - `renderer.js` → interfaz `Renderer`: `{ begin(camera), drawRects(batch),
   drawCircles(batch), drawSprites(batch), end(), getStats() }` + tipos
   (`SpriteItem`, `RenderStats`, `RenderSettings`, `Atlas`) y `assertRenderer()`.
@@ -25,19 +27,31 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
 - `procedural-atlas.js`, `instance-batch.js`, `camera-math.js`, `atlas-uv.js`,
   `shaders.js`, `listeners.js` → andamiaje de render.
 - `scene.js` → arma los batches: el dino se dibuja con el `sizeM` y el color
-  de su especie según el growth (continuo, leídos de `species.json`), más el
-  beacon como círculo y el sprite de prueba. La cámara sigue al jugador
-  interpolado y devuelve su posición para el oyente.
+  de su especie según el growth (continuo, leídos de `species.json`; sin
+  especie cargada no se dibuja, sin fallback escondido), los puntos de agua y
+  los nodos de comida son círculos con su color de datos (los agotados, con
+  `depletedNodeAlpha` de `render.json`), más el beacon como círculo y el
+  sprite de prueba. La cámara sigue al jugador interpolado y devuelve su
+  posición para el oyente.
 - `hud.js` → HUD del dino: barras de salud, stamina, hambre y sed (tinte
   cálido por debajo de `hud.lowRatio` de `render.json`, leído en cada frame y
-  por lo tanto caliente), % de growth, etapa y el aviso MUERTO. Los ids del
-  DOM viven en `index.html` y los cubre el test de ids.
+  por lo tanto caliente), % de growth, etapa, la pista de interacción
+  ("E: beber" / "E: comer" según el objetivo en rango, oculta con el dino
+  muerto) y el aviso MUERTO. Los ids del DOM viven en `index.html` y los
+  cubre el test de ids.
 - `audio-math.js` / `audio-bus.js` → fórmulas puras de atenuación y paneo, y
   el bus de audio posicional (ver README previo para detalles).
+- `game.js` → cableado del juego: mundo ECS, spawn del dino, sistemas de sim
+  (interacción, movimiento, metabolismo, crecimiento; orden por tick), estado
+  de nodos de comida, escena, HUD, audio y overlay. `boot.js` lo arranca con
+  la config en caliente y los eventos del navegador (devuelve la sesión);
+  `frame-loop.js` lee la intención, avanza el loop fijo, dibuja y pinta el
+  HUD con la pista.
 - `debug-overlay.js`, `main.js` → orquestación: el dino respawnea solo si
   cambia `entity.species` en caliente; el resto de los cambios de `data/` se
   aplican sin refrescar ni reiniciar el dino (los sistemas conservan las
-  proporciones al cambiar un máximo).
+  proporciones al cambiar un máximo; los nodos de comida conservan su estado
+  por id y se recortan al `amount` vigente).
 
 ## API pública
 

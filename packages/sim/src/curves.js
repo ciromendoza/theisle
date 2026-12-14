@@ -12,6 +12,40 @@
 /** @typedef {Record<string, number[][]>} CurvesMap */
 
 /**
+ * Tipo de comida de foods.json (la ficha de un nodo).
+ * @typedef {Object} FoodTypeConfig
+ * @property {string[]} diets Dietas que pueden comerlo ("carnivore" | "herbivore").
+ * @property {number} amount Comida total del nodo.
+ * @property {number} hungerPerAmount Hambre restaurada por unidad.
+ * @property {number} eatPerSec Unidades comidas por segundo.
+ * @property {number} respawnSec Segundos para reaparecer lleno.
+ * @property {number} interactRadiusM Radio de interacción en metros.
+ * @property {string} color Color CSS del nodo.
+ */
+
+/**
+ * @typedef {Object} WaterPoint
+ * @property {string} id
+ * @property {number[]} posM [x, y] en metros.
+ * @property {number} interactRadiusM Radio de interacción en metros.
+ * @property {string} color Color CSS del punto.
+ */
+
+/**
+ * @typedef {Object} FoodNode
+ * @property {string} id
+ * @property {string} food Tipo en foods.json.
+ * @property {number[]} posM [x, y] en metros.
+ */
+
+/**
+ * @typedef {Object} WorldConfig
+ * @property {{ requireStill: boolean, drinkPerSec: number }} interaction
+ * @property {WaterPoint[]} waterPoints
+ * @property {FoodNode[]} foodNodes
+ */
+
+/**
  * @typedef {Object} SpeciesConfig
  * @property {string} diet
  * @property {Stage[]} stages
@@ -35,6 +69,8 @@
  * @property {Record<string, SpeciesConfig>} [species]
  * @property {{ curves: CurvesMap }} [curves]
  * @property {MetabolismConfig} [metabolism]
+ * @property {Record<string, FoodTypeConfig>} [foods]
+ * @property {WorldConfig} [world]
  */
 
 /**

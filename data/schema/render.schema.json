@@ -67,6 +67,13 @@
         }
       }
     },
+    "depletedNodeAlpha": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.35,
+      "description": "Atenuación (alfa) con la que se dibuja un nodo de comida agotado."
+    },
     "testSprite": {
       "type": "object",
       "description": "Andamiaje provisorio de pruebas: sprite (nombre en atlas.json) y posición [x, y] en metros para verificar el camino de texturas. Se quita cuando haya contenido real.",

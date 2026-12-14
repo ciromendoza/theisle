@@ -2,7 +2,7 @@
 /**
  * Componentes del dino en el ECS: typed arrays adjuntados a world.components
  * (growth, health, stamina, hunger, thirst, speciesId, isDead, canRun más
- * intentRun y la caché de máximos para conservar proporciones). El nombre de
+ * intentRun, intentInteract, isInteracting y la caché de máximos). El nombre de
  * especie vive por entidad y los sistemas resuelven por nombre: el registry
  * de especies asigna ids estables por nombre y SOLO agrega (nunca reordena ni
  * reutiliza ids), así reordenar las claves de species.json no cambia nada.
@@ -34,6 +34,8 @@ import { statsAt } from './curves.js';
  * @property {Uint8Array} isDead
  * @property {Uint8Array} canRun
  * @property {Uint8Array} intentRun
+ * @property {Uint8Array} intentInteract
+ * @property {Uint8Array} isInteracting
  * @property {string[]} speciesName
  * @property {Float32Array} maxHealth
  * @property {Float32Array} maxStamina
@@ -88,6 +90,8 @@ export function ensureDinoComponents(world) {
   c.isDead = new Uint8Array(n);
   c.canRun = new Uint8Array(n);
   c.intentRun = new Uint8Array(n);
+  c.intentInteract = new Uint8Array(n);
+  c.isInteracting = new Uint8Array(n);
   c.speciesName = [];
   c.maxHealth = new Float32Array(n);
   c.maxStamina = new Float32Array(n);
@@ -121,6 +125,8 @@ export function spawnDino(world, id, options) {
   c.isDead[id] = 0;
   c.canRun[id] = 1;
   c.intentRun[id] = 0;
+  c.intentInteract[id] = 0;
+  c.isInteracting[id] = 0;
   c.maxHealth[id] = s.health;
   c.health[id] = s.health;
   c.maxStamina[id] = s.stamina;

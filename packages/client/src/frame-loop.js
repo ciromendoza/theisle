@@ -1,16 +1,18 @@
 // @ts-check
 /**
- * Ciclo de frames: por frame se lee la intención, avanza el loop fijo de sim,
- * se dibuja la escena, se mueve el oyente de audio, se pinta el HUD con la
- * config de render vigente (hud.lowRatio, en caliente) y se actualiza el
- * overlay. El tiempo del frame entra por parámetro (requestAnimationFrame).
+ * Ciclo de frames: por frame se lee la intención (mover, correr, interactuar),
+ * avanza el loop fijo de sim, se dibuja la escena, se mueve el oyente de
+ * audio, se pinta el HUD con la config de render vigente (hud.lowRatio, en
+ * caliente) y la pista de interacción ("E: beber" / "E: comer" si hay
+ * objetivo en rango), y se actualiza el overlay. El tiempo del frame entra por
+ * parámetro (requestAnimationFrame).
  */
 
-import { componentsOf, stageOf } from '../../sim/src/index.js';
+import { componentsOf, stageOf, nearestInteractable } from '../../sim/src/index.js';
 import { drawHud } from './hud.js';
 
-/** @typedef {import('./boot.js').Game} Game */
-/** @typedef {import('./boot.js').Session} Session */
+/** @typedef {import('./game.js').Game} Game */
+/** @typedef {import('./game.js').Session} Session */
 /** @typedef {import('./hud.js').HudPlayer} HudPlayer */
 
 /**
@@ -35,6 +37,27 @@ function hudStateOf(game) {
 }
 
 /**
+ * Pista de interacción del HUD según el objetivo más cercano en rango.
+ * @param {Game} game
+ * @returns {string}
+ */
+function hintOf(game) {
+  const { world, player, runtime, foodNodes } = game;
+  const cfgs = runtime.getConfigs();
+  const sp = cfgs.species && cfgs.entity ? cfgs.species[cfgs.entity.species] : undefined;
+  if (!sp) return '';
+  const i = player * 2;
+  const target = nearestInteractable(
+    { x: world.components.pos[i], y: world.components.pos[i + 1] },
+    sp.diet,
+    cfgs,
+    foodNodes,
+  );
+  if (!target) return '';
+  return target.kind === 'water' ? 'E: beber' : 'E: comer';
+}
+
+/**
  * @param {Session} session
  */
 export function startFrameLoop(session) {
@@ -50,12 +73,13 @@ export function startFrameLoop(session) {
     c.intent[player * 2] = intent.x;
     c.intent[player * 2 + 1] = intent.y;
     c.intentRun[player] = intent.run ? 1 : 0;
+    c.intentInteract[player] = intent.interact ? 1 : 0;
     const t0 = performance.now();
     const result = loop.advance(intervalMs / 1000);
     stats.simMs = performance.now() - t0;
     const listener = scene.render(session.bundle.renderer, result.alpha);
     audio.setListener(listener);
-    drawHud(hud, hudStateOf(game), game.runtime.get('render').hud.lowRatio);
+    drawHud(hud, hudStateOf(game), game.runtime.get('render').hud.lowRatio, hintOf(game));
     const s = session.bundle.renderer.getStats();
     overlay.update({
       frameMs: performance.now() - t0,

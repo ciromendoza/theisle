@@ -23,9 +23,13 @@
 const SPECIES_FILE = 'species.json';
 const CURVES_FILE = 'curves.json';
 const ENTITY_FILE = 'entity.json';
+const FOODS_FILE = 'foods.json';
+const WORLD_FILE = 'world.json';
 
 const STAT_KEYS = ['health', 'stamina', 'speedWalk', 'speedRun', 'mass', 'sizeM'];
 const METABOLISM_KEYS = ['hungerCapacity', 'thirstCapacity', 'hungerDrainPerSec', 'thirstDrainPerSec'];
+const DIET_ENUM = ['carnivore', 'herbivore'];
+const POSITIVE_FOOD_KEYS = ['amount', 'hungerPerAmount', 'eatPerSec', 'respawnSec'];
 
 /**
  * @param {GameConfigs} configs
@@ -48,7 +52,93 @@ export function checkGameConfig(configs) {
       message: `la especie "${configs.entity.species}" no existe en ${SPECIES_FILE}`,
     });
   }
+  if (configs.entity && configs.species && configs.entity.species in configs.species) {
+    const diet = configs.species[configs.entity.species].diet;
+    if (!DIET_ENUM.includes(diet)) {
+      errors.push({
+        file: SPECIES_FILE,
+        path: `${configs.entity.species}.diet`,
+        message: `la dieta de la especie del jugador debe ser una de: ${DIET_ENUM.join(', ')} (tiene "${diet}")`,
+      });
+    }
+  }
+  if (configs.foods) checkFoods(configs.foods, errors);
+  if (configs.world) checkWorld(configs.world, configs.foods, errors);
   return { ok: errors.length === 0, errors };
+}
+
+/**
+ * Tipos de comida: cada diet del enum y amount, hungerPerAmount, eatPerSec y
+ * respawnSec positivos.
+ * @param {Record<string, import('./curves.js').FoodTypeConfig>} foods
+ * @param {RuleError[]} errors
+ */
+function checkFoods(foods, errors) {
+  for (const [name, food] of Object.entries(foods)) {
+    if (!food || typeof food !== 'object') continue;
+    (food.diets ?? []).forEach((diet, i) => {
+      if (!DIET_ENUM.includes(diet)) {
+        errors.push({
+          file: FOODS_FILE,
+          path: `foods.${name}.diets[${i}]`,
+          message: `dieta inválida "${diet}" (opciones: ${DIET_ENUM.join(', ')})`,
+        });
+      }
+    });
+    for (const key of POSITIVE_FOOD_KEYS) {
+      const value = food[key];
+      if (typeof value === 'number' && !(value > 0)) {
+        errors.push({
+          file: FOODS_FILE,
+          path: `foods.${name}.${key}`,
+          message: `debe ser positivo (tiene ${value})`,
+        });
+      }
+    }
+  }
+}
+
+/**
+ * Mundo: ids únicos dentro de waterPoints y de foodNodes, y cada
+ * foodNodes[].food existe en foods.json (si foods está cargado).
+ * @param {import('./curves.js').WorldConfig} world
+ * @param {Record<string, import('./curves.js').FoodTypeConfig> | undefined} foods
+ * @param {RuleError[]} errors
+ */
+function checkWorld(world, foods, errors) {
+  checkUniqueIds(world.waterPoints, 'waterPoints', errors);
+  checkUniqueIds(world.foodNodes, 'foodNodes', errors);
+  if (!foods) return;
+  (world.foodNodes ?? []).forEach((node, i) => {
+    if (node && !(node.food in foods)) {
+      errors.push({
+        file: WORLD_FILE,
+        path: `foodNodes[${i}].food`,
+        message: `el tipo "${node.food}" no existe en ${FOODS_FILE}`,
+      });
+    }
+  });
+}
+
+/**
+ * @param {Array<{ id?: string }> | undefined} list
+ * @param {string} base
+ * @param {RuleError[]} errors
+ */
+function checkUniqueIds(list, base, errors) {
+  /** @type {Set<string>} */
+  const seen = new Set();
+  (list ?? []).forEach((item, i) => {
+    if (!item || item.id === undefined) return;
+    if (seen.has(item.id)) {
+      errors.push({
+        file: WORLD_FILE,
+        path: `${base}[${i}].id`,
+        message: `id repetido "${item.id}"`,
+      });
+    }
+    seen.add(item.id);
+  });
 }
 
 /**

@@ -87,13 +87,15 @@ function rescaleOne(values, maxes, id, target) {
 }
 
 /**
- * Actividad del dino: rest sin intención de movimiento, run si la intención
- * trae run y puede correr, walk en el resto.
+ * Actividad del dino: rest sin intención de movimiento, o mientras bebe o
+ * come (isInteracting); run si la intención trae run y puede correr; walk en
+ * el resto.
  * @param {DinoComponents} c
  * @param {number} id
  * @returns {'rest' | 'walk' | 'run'}
  */
 function activityOf(c, id) {
+  if (c.isInteracting[id] === 1) return 'rest';
   const i = id * 2;
   const moving = c.intent[i] !== 0 || c.intent[i + 1] !== 0;
   if (!moving) return 'rest';

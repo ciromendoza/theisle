@@ -14,7 +14,7 @@ import { checkGameConfig } from '../src/config-rules.js';
  */
 function validSpecies() {
   return {
-    diet: 'carnivoro',
+    diet: 'carnivore',
     stages: [
       { name: 'cria', fromGrowth: 0 },
       { name: 'juvenil', fromGrowth: 0.25 },
@@ -62,6 +62,40 @@ function valid() {
         runResumeRatio: 0.25,
       },
     },
+    foods: validFoods(),
+    world: validWorld(),
+  };
+}
+
+/**
+ * Foods válido de prueba (fixture).
+ * @returns {Record<string, import('../src/curves.js').FoodTypeConfig>}
+ */
+function validFoods() {
+  return {
+    fern: {
+      diets: ['herbivore'], amount: 6, hungerPerAmount: 12,
+      eatPerSec: 2, respawnSec: 20, interactRadiusM: 1.5, color: '#4ade80',
+    },
+    carcass_test: {
+      diets: ['carnivore'], amount: 8, hungerPerAmount: 10,
+      eatPerSec: 2, respawnSec: 25, interactRadiusM: 1.5, color: '#b0563f',
+    },
+  };
+}
+
+/**
+ * World válido de prueba (fixture).
+ * @returns {import('../src/curves.js').WorldConfig}
+ */
+function validWorld() {
+  return {
+    interaction: { requireStill: true, drinkPerSec: 25 },
+    waterPoints: [{ id: 'water_a', posM: [2, 0], interactRadiusM: 2.5, color: '#38bdf8' }],
+    foodNodes: [
+      { id: 'fern_1', food: 'fern', posM: [4, -6] },
+      { id: 'carcass_1', food: 'carcass_test', posM: [-5, 4] },
+    ],
   };
 }
 
@@ -136,4 +170,44 @@ test('rechaza curvas con x fuera de 0..1 con mensaje de rango', () => {
     (e) => e.file === 'curves.json' && e.path === 'curves.s[0][0]' && /entre 0 y 1/.test(e.message),
   );
   assert.ok(err, `falta error de rango, hay: ${JSON.stringify(result.errors)}`);
+});
+
+test('rechaza ids repetidos en waterPoints y en foodNodes', () => {
+  const cfg = valid();
+  cfg.world.waterPoints = [
+    { id: 'w1', posM: [0, 0], interactRadiusM: 2, color: '#38bdf8' },
+    { id: 'w1', posM: [1, 0], interactRadiusM: 2, color: '#38bdf8' },
+  ];
+  assertReject(checkGameConfig(cfg), 'world.json', 'waterPoints[1].id');
+  const cfg2 = valid();
+  cfg2.world.foodNodes = [
+    { id: 'n1', food: 'fern', posM: [0, 0] },
+    { id: 'n2', food: 'fern', posM: [1, 0] },
+    { id: 'n2', food: 'fern', posM: [2, 0] },
+  ];
+  assertReject(checkGameConfig(cfg2), 'world.json', 'foodNodes[2].id');
+});
+
+test('rechaza un foodNodes[].food inexistente en foods.json', () => {
+  const cfg = valid();
+  cfg.world.foodNodes = [{ id: 'n1', food: 'no_existe', posM: [0, 0] }];
+  assertReject(checkGameConfig(cfg), 'world.json', 'foodNodes[0].food');
+});
+
+test('rechaza diets inválidas en foods.json y valores no positivos', () => {
+  const cfg = valid();
+  cfg.foods.fern.diets = ['omnivoro'];
+  assertReject(checkGameConfig(cfg), 'foods.json', 'foods.fern.diets[0]');
+  const cfg2 = valid();
+  cfg2.foods.fern.amount = 0;
+  assertReject(checkGameConfig(cfg2), 'foods.json', 'foods.fern.amount');
+  const cfg3 = valid();
+  cfg3.foods.carcass_test.respawnSec = -1;
+  assertReject(checkGameConfig(cfg3), 'foods.json', 'foods.carcass_test.respawnSec');
+});
+
+test('rechaza la dieta de la especie del jugador fuera del enum', () => {
+  const cfg = valid();
+  cfg.species.carnivoro_a.diet = 'omnivoro';
+  assertReject(checkGameConfig(cfg), 'species.json', 'carnivoro_a.diet');
 });

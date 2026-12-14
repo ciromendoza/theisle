@@ -41,6 +41,8 @@
  * @property {string} renderer "webgl2" | "canvas2d".
  * @property {number} maxDevicePixelRatio
  * @property {number} maxInstancesPerBatch
+ * @property {{ lowRatio: number }} [hud] Umbral de tinte del HUD (data/render.json).
+ * @property {number} [depletedNodeAlpha] Alfa de un nodo de comida agotado.
  * @property {{ sprite: string, posM: number[] }} testSprite Andamiaje provisorio.
  */
 

@@ -11,8 +11,8 @@
 import { createRenderer } from './renderer-factory.js';
 
 /** @typedef {import('./config-runtime.js').ConfigRuntime} ConfigRuntime */
-/** @typedef {import('./boot.js').Game} Game */
-/** @typedef {import('./boot.js').Session} Session */
+/** @typedef {import('./game.js').Game} Game */
+/** @typedef {import('./game.js').Session} Session */
 /** @typedef {ReturnType<typeof createRenderer>} RendererBundle */
 /** @typedef {ReturnType<typeof import('./procedural-atlas.js').createProceduralAtlas>} Atlas */
 

@@ -16,7 +16,7 @@ import { createSpeciesRegistry, spawnDino, componentsOf } from '../src/component
 const cfg = {
   species: {
     carnivoro_a: {
-      diet: 'carnivoro',
+      diet: 'carnivore',
       stages: [{ name: 'cria', fromGrowth: 0 }, { name: 'adulto', fromGrowth: 0.75 }],
       growth: { timeToAdultSec: 60 },
       stats: {

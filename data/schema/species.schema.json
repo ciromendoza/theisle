@@ -22,7 +22,8 @@
         "properties": {
           "diet": {
             "type": "string",
-            "description": "Dieta declarada (carnivoro, herbivoro, omnivoro)."
+            "enum": ["carnivore", "herbivore"],
+            "description": "Dieta de la especie (mismo enum que foods.json): decide qué nodos de comida puede comer."
           },
           "stages": {
             "type": "array",

@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "foods.json — tipos de comida",
+  "description": "Mapa de tipos de comida de los nodos del mundo. carcass_test es andamiaje provisorio que reemplazará a los cadáveres cuando existan (M3b no tiene cadáveres ni fauna). Los números son marcadores a calibrar.",
+  "type": "object",
+  "required": ["version", "foods"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Versión del formato de este archivo."
+    },
+    "foods": {
+      "type": "object",
+      "description": "Ficha de comida por tipo (claves dinámicas).",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["diets", "amount", "hungerPerAmount", "eatPerSec", "respawnSec"],
+        "additionalProperties": false,
+        "properties": {
+          "diets": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Dietas que pueden comer este tipo. La dieta de la especie debe estar en esta lista.",
+            "items": {
+              "type": "string",
+              "enum": ["carnivore", "herbivore"],
+              "description": "Dieta válida (mismo enum que species.json)."
+            }
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Comida total del nodo (unidades al llenarse)."
+          },
+          "hungerPerAmount": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Hambre restaurada por cada unidad comida."
+          },
+          "eatPerSec": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Unidades que se comen por segundo manteniendo E."
+          },
+          "respawnSec": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Segundos para que el nodo agotado reaparezca lleno."
+          },
+          "interactRadiusM": {
+            "type": "number",
+            "minimum": 0,
+            "default": 1.5,
+            "description": "Radio de interacción del nodo en metros (también su radio de dibujo)."
+          },
+          "color": {
+            "type": "string",
+            "default": "#94a3b8",
+            "description": "Color CSS del nodo (hex). Los nodos agotados se atenúan con depletedNodeAlpha de render.json."
+          }
+        }
+      }
+    }
+  }
+}

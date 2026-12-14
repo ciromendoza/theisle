@@ -49,7 +49,7 @@ function createFakeFetch(calls) {
 /** Especie válida de prueba. */
 function validSpecies() {
   return {
-    diet: 'carnivoro',
+    diet: 'carnivore',
     stages: [
       { name: 'cria', fromGrowth: 0 },
       { name: 'juvenil', fromGrowth: 0.25 },
@@ -92,9 +92,41 @@ function validBodies() {
       },
     },
     sim: { version: 1 },
+    foods: validFoodsBody(),
+    world: validWorldBody(),
     audio: { version: 1 },
     render: { version: 1 },
     atlas: { version: 1 },
+  };
+}
+
+/** Foods válido de prueba. */
+function validFoodsBody() {
+  return {
+    version: 1,
+    foods: {
+      fern: {
+        diets: ['herbivore'], amount: 6, hungerPerAmount: 12,
+        eatPerSec: 2, respawnSec: 20, interactRadiusM: 1.5, color: '#4ade80',
+      },
+      carcass_test: {
+        diets: ['carnivore'], amount: 8, hungerPerAmount: 10,
+        eatPerSec: 2, respawnSec: 25, interactRadiusM: 1.5, color: '#b0563f',
+      },
+    },
+  };
+}
+
+/** World válido de prueba. */
+function validWorldBody() {
+  return {
+    version: 1,
+    interaction: { requireStill: true, drinkPerSec: 25 },
+    waterPoints: [{ id: 'water_a', posM: [2, 0], interactRadiusM: 2.5, color: '#38bdf8' }],
+    foodNodes: [
+      { id: 'fern_1', food: 'fern', posM: [4, -6] },
+      { id: 'carcass_1', food: 'carcass_test', posM: [-5, 4] },
+    ],
   };
 }
 
@@ -161,6 +193,8 @@ test('getConfigs devuelve el mapa de especies desempaquetado', async () => {
   assert.strictEqual(cfgs.species.carnivoro_a.growth.timeToAdultSec, 60);
   assert.strictEqual(cfgs.curves.curves.linear.length, 2);
   assert.strictEqual(cfgs.metabolism.stamina.runResumeRatio, 0.25);
+  assert.strictEqual(cfgs.foods.fern.amount, 6);
+  assert.strictEqual(cfgs.world.waterPoints[0].id, 'water_a');
 });
 
 test('species.json con min > max impide el arranque, con archivo y ruta', async () => {
@@ -244,4 +278,56 @@ test('una recarga válida de species se refleja en caliente en getConfigs', asyn
   assert.strictEqual(runtime.getConfigs().species.carnivoro_a.growth.timeToAdultSec, 120);
   assert.deepStrictEqual(runtime.getErrors(), []);
   runtime.stopWatching();
+});
+
+test('la dieta del jugador fuera del enum impide el arranque, con archivo y ruta', async () => {
+  const bodies = validBodies();
+  bodies.species.species.carnivoro_a.diet = 'omnivoro';
+  const runtime = createConfigRuntime({ fetchImpl: createDataFetch(bodies) });
+  await assert.rejects(
+    () => runtime.init(),
+    (error) => {
+      assert.match(error.message, /species\.json -> carnivoro_a\.diet/);
+      return true;
+    },
+  );
+});
+
+test('una foodNode con comida inexistente impide el arranque, con archivo y ruta', async () => {
+  const bodies = validBodies();
+  bodies.world.foodNodes[0].food = 'no_existe';
+  const runtime = createConfigRuntime({ fetchImpl: createDataFetch(bodies) });
+  await assert.rejects(
+    () => runtime.init(),
+    (error) => {
+      assert.match(error.message, /world\.json -> foodNodes\[0\]\.food/);
+      return true;
+    },
+  );
+});
+
+test('un id repetido en waterPoints impide el arranque, con archivo y ruta', async () => {
+  const bodies = validBodies();
+  bodies.world.waterPoints.push({ id: 'water_a', posM: [0, 0], interactRadiusM: 2, color: '#38bdf8' });
+  const runtime = createConfigRuntime({ fetchImpl: createDataFetch(bodies) });
+  await assert.rejects(
+    () => runtime.init(),
+    (error) => {
+      assert.match(error.message, /world\.json -> waterPoints\[1\]\.id/);
+      return true;
+    },
+  );
+});
+
+test('una dieta inválida en foods impide el arranque, con archivo y ruta', async () => {
+  const bodies = validBodies();
+  bodies.foods.foods.fern.diets = ['omnivoro'];
+  const runtime = createConfigRuntime({ fetchImpl: createDataFetch(bodies) });
+  await assert.rejects(
+    () => runtime.init(),
+    (error) => {
+      assert.match(error.message, /foods\.json -> foods\.fern\.diets\[0\]/);
+      return true;
+    },
+  );
 });

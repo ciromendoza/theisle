@@ -10,6 +10,7 @@
  * @property {number} x Intención horizontal en [-1, 1].
  * @property {number} y Intención vertical en [-1, 1] (positivo = abajo).
  * @property {boolean} run Shift sostenido: intención de correr.
+ * @property {boolean} interact E sostenido: intención de beber/comer.
  */
 
 /** @type {Record<string, string>} */
@@ -23,9 +24,10 @@ const KEY_MAP = {
 /**
  * @param {Set<string>} held Direcciones sostenidas.
  * @param {boolean} run Shift sostenido.
+ * @param {boolean} interact E sostenido.
  * @returns {InputState}
  */
-function readIntentOf(held, run) {
+function readIntentOf(held, run, interact) {
   let x = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0);
   let y = (held.has('down') ? 1 : 0) - (held.has('up') ? 1 : 0);
   const len = Math.hypot(x, y);
@@ -33,18 +35,17 @@ function readIntentOf(held, run) {
     x /= len;
     y /= len;
   }
-  return { x, y, run };
+  return { x, y, run, interact };
 }
 
 /**
- * @param {EventTarget} [target] Fuente de eventos de teclado (por defecto, la ventana global).
- * @returns {{ readIntent: () => InputState, dispose: () => void }}
+ * Ata las teclas al estado de entrada y devuelve cómo soltarlas.
+ * @param {EventTarget} target
+ * @param {Set<string>} held
+ * @param {{ run: boolean, interact: boolean }} flags
+ * @returns {{ dispose: () => void }}
  */
-export function createInput(target = globalThis) {
-  /** @type {Set<string>} */
-  const held = new Set();
-  let run = false;
-
+function bindKeys(target, held, flags) {
   /**
    * @param {Event} e
    */
@@ -55,7 +56,8 @@ export function createInput(target = globalThis) {
       held.add(dir);
       e.preventDefault();
     }
-    if (key.key === 'Shift') run = true;
+    if (key.key === 'Shift') flags.run = true;
+    if (key.code === 'KeyE') flags.interact = true;
   }
 
   /**
@@ -65,17 +67,31 @@ export function createInput(target = globalThis) {
     const key = /** @type {KeyboardEvent} */ (e);
     const dir = KEY_MAP[key.code];
     if (dir) held.delete(dir);
-    if (key.key === 'Shift') run = false;
+    if (key.key === 'Shift') flags.run = false;
+    if (key.code === 'KeyE') flags.interact = false;
   }
 
   target.addEventListener('keydown', onKeyDown);
   target.addEventListener('keyup', onKeyUp);
-
   return {
-    readIntent: () => readIntentOf(held, run),
     dispose: () => {
       target.removeEventListener('keydown', onKeyDown);
       target.removeEventListener('keyup', onKeyUp);
     },
+  };
+}
+
+/**
+ * @param {EventTarget} [target] Fuente de eventos de teclado (por defecto, la ventana global).
+ * @returns {{ readIntent: () => InputState, dispose: () => void }}
+ */
+export function createInput(target = globalThis) {
+  /** @type {Set<string>} */
+  const held = new Set();
+  const flags = { run: false, interact: false };
+  const bound = bindKeys(target, held, flags);
+  return {
+    readIntent: () => readIntentOf(held, flags.run, flags.interact),
+    dispose: bound.dispose,
   };
 }

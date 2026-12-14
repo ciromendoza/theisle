@@ -16,6 +16,7 @@
  * @property {HTMLElement} thirst
  * @property {HTMLElement} growth
  * @property {HTMLElement} stage
+ * @property {HTMLElement} hint
  * @property {HTMLElement} status
  */
 
@@ -49,6 +50,7 @@ export function createHud(doc = document) {
     thirst: doc.getElementById('hud-thirst'),
     growth: doc.getElementById('hud-growth'),
     stage: doc.getElementById('hud-stage'),
+    hint: doc.getElementById('hud-hint'),
     status: doc.getElementById('hud-status'),
   };
   for (const [key, el] of Object.entries(els)) {
@@ -58,18 +60,21 @@ export function createHud(doc = document) {
 }
 
 /**
- * Pinta el HUD con el estado del jugador.
+ * Pinta el HUD con el estado del jugador. La pista de interacción no se
+ * muestra con el dino muerto.
  * @param {Hud} hud
  * @param {HudPlayer} player
  * @param {number} lowRatio Umbral de tinte cálido (data/render.json → hud.lowRatio).
+ * @param {string} hint Pista de interacción ("E: beber" | "E: comer" | "").
  */
-export function drawHud(hud, player, lowRatio) {
+export function drawHud(hud, player, lowRatio, hint) {
   setBar(hud.health, player.health, player.maxHealth, lowRatio);
   setBar(hud.stamina, player.stamina, player.maxStamina, lowRatio);
   setBar(hud.hunger, player.hunger, player.maxHunger, lowRatio);
   setBar(hud.thirst, player.thirst, player.maxThirst, lowRatio);
   hud.growth.textContent = `${Math.round(player.growth * 100)}%`;
   hud.stage.textContent = player.stage;
+  hud.hint.textContent = player.isDead ? '' : hint;
   hud.status.textContent = player.isDead ? 'MUERTO' : '';
 }
 

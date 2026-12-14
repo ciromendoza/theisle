@@ -19,7 +19,7 @@ import {
 /** @typedef {import('../src/curves.js').SpeciesConfig} SpeciesConfig */
 
 const A = /** @type {SpeciesConfig} */ ({
-  diet: 'carnivoro',
+  diet: 'carnivore',
   stages: [{ name: 'cria', fromGrowth: 0 }, { name: 'adulto', fromGrowth: 0.75 }],
   growth: { timeToAdultSec: 60 },
   stats: {
@@ -34,7 +34,7 @@ const A = /** @type {SpeciesConfig} */ ({
   color: '#4fd1c5',
 });
 const B = /** @type {SpeciesConfig} */ ({
-  diet: 'herbivoro',
+  diet: 'herbivore',
   stages: [{ name: 'cria', fromGrowth: 0 }, { name: 'adulto', fromGrowth: 1 }],
   growth: { timeToAdultSec: 30 },
   stats: {

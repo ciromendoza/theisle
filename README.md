@@ -4,35 +4,42 @@ Survival 2D top-down de dinosaurios con motor propio en JavaScript. Sin
 dependencias: solo Node (módulos nativos) y APIs del navegador, sin bundler ni
 paso de compilación.
 
-Este paso (M3a) es el dino: un carnivoro_a de `data/species.json` con stats
-según el growth (0 = cría, 1 = adulto; sube con el tiempo vivo y en un minuto
-se ve crecer y cambiar de etapa). Shift corre gastando stamina (a cero deja de
-correr hasta recuperar el porcentaje configurado); el hambre y la sed bajan con
-la actividad, dañan la salud al llegar a cero y con la salud en cero el dino
-muere. El HUD muestra todo. Sin agua ni comida que consumir (M3b), sin
-combate, sin red, sin mapa.
+Este paso (M3b) es el dino y su supervivencia: un carnivoro_a de
+`data/species.json` con stats según el growth (0 = cría, 1 = adulto; sube con
+el tiempo vivo y en un minuto se ve crecer y cambiar de etapa). Shift corre
+gastando stamina (a cero deja de correr hasta recuperar el porcentaje
+configurado); el hambre y la sed bajan con la actividad, dañan la salud al
+llegar a cero y con la salud en cero el dino muere. Cerca de un punto de agua
+o de un nodo de comida, E (quieto) bebe o come según la dieta de la especie;
+los nodos se agotan y reaparecen. El HUD muestra todo (con el dino muerto, la
+pista de interacción se oculta). Sin combate, sin red, sin mapa.
 
 ## Correr
 
 - `npm run dev` → abrir http://127.0.0.1:8080 (WASD o flechas para moverse,
-  Shift para correr). No funciona abriendo `index.html` con `file://` (módulos
-  ES + fetch) y está bien así. El audio arranca con el primer click.
+  Shift para correr, E para beber/comer). No funciona abriendo `index.html`
+  con `file://` (módulos ES + fetch) y está bien así. El audio arranca con el
+  primer click.
 - `npm test` → tests con `node:test`, sin instalar nada.
 
 ## Estructura
 
 - `data/` — única fuente de verdad: `entity.json` (especie del jugador y
-  growth inicial), `species.json` (fichas por especie: etapas, maduración,
-  stats por growth, tasas de metabolismo, color), `curves.json` (tablas de
-  curvas nombradas), `metabolism.json` (multiplicadores por actividad, daño
-  por hambre/sed, stamina), `audio.json`, `sim.json`, `render.json`,
-  `atlas.json` y sus esquemas en `data/schema/`. Cero constantes de juego en
-  el código: los números son marcadores a calibrar y viven acá (los defaults
-  de cada campo viven en su esquema).
+  growth inicial), `species.json` (fichas por especie: dieta, etapas,
+  maduración, stats por growth, tasas de metabolismo, color), `curves.json`
+  (tablas de curvas nombradas), `metabolism.json` (multiplicadores por
+  actividad, daño por hambre/sed, stamina), `foods.json` (tipos de comida:
+  dietas, unidades, hambre por unidad, consumo, reaparición, radio, color),
+  `world.json` (interacción: beber, quieto o no; puntos de agua y nodos de
+  comida), `audio.json`, `sim.json`, `render.json`, `atlas.json` y sus
+  esquemas en `data/schema/`. Cero constantes de juego en el código: los
+  números son marcadores a calibrar y viven acá (los defaults de cada campo
+  viven en su esquema).
 - `packages/core` — ECS, RNG, validador de JSON Schema (subconjunto) y
   `ConfigStore`. No importa nada.
-- `packages/sim` — loop de paso fijo, curvas/stats por growth, movimiento,
-  metabolismo y crecimiento: headless y determinista. Depende solo de `core`.
+- `packages/sim` — loop de paso fijo, curvas/stats por growth, interacción
+  (beber/comer), movimiento, metabolismo y crecimiento: headless y
+  determinista. Depende solo de `core`.
 - `packages/client` — input, renderers, escena, HUD del dino, audio
   posicional, config en caliente y orquestación. Va sobre `sim` y `core`.
 - `tools/dev-server.mjs` — servidor estático + SSE, solo `node:http` y

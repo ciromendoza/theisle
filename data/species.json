@@ -3,7 +3,7 @@
   "version": 1,
   "species": {
     "carnivoro_a": {
-      "diet": "carnivoro",
+      "diet": "carnivore",
       "stages": [
         { "name": "cria", "fromGrowth": 0 },
         { "name": "juvenil", "fromGrowth": 0.25 },
@@ -24,8 +24,8 @@
       "metabolism": {
         "hungerCapacity": { "min": 100, "max": 160 },
         "thirstCapacity": { "min": 100, "max": 160 },
-        "hungerDrainPerSec": { "min": 0.15, "max": 0.25 },
-        "thirstDrainPerSec": { "min": 0.15, "max": 0.25 }
+        "hungerDrainPerSec": { "min": 0.3, "max": 0.5 },
+        "thirstDrainPerSec": { "min": 0.3, "max": 0.5 }
       },
       "color": "#d9644a"
     }
