@@ -160,6 +160,9 @@ function playAtEvent(bus, config, eventId, pos) {
  * @returns {AudioBus}
  */
 export function createAudioBus({ getAudioConfig }) {
+  if (typeof getAudioConfig !== 'function') {
+    throw new TypeError('createAudioBus: falta getAudioConfig() en las opciones');
+  }
   /** @type {AudioBusState} */
   const bus = {
     ctx: null,

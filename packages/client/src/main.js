@@ -101,7 +101,7 @@ function setupGame(runtime, overlayRoot, atlas) {
       getAudioConfig: () => runtime.get('audio'),
       getAtlas: () => atlas,
     }),
-    audio: createAudioBus(() => runtime.get('audio')),
+    audio: createAudioBus({ getAudioConfig: () => runtime.get('audio') }),
     overlay: createDebugOverlay({ root: overlayRoot }),
   };
 }
@@ -161,6 +161,17 @@ function startFrameLoop(session) {
 }
 
 /**
+ * El hot reload por SSE solo existe con el dev-server (que escucha en
+ * localhost): fuera de ahí ni se intenta y no queda el 404 de /__events en la
+ * consola. Si la conexión falla igual, config-runtime la desactiva en silencio.
+ * @returns {boolean}
+ */
+function isLocalDevHost() {
+  const host = globalThis.location?.hostname ?? '';
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+}
+
+/**
  * Cambio de renderer en caliente (render.json): se libera el viejo quitando sus
  * listeners y se crea el nuevo en un canvas fresco con el mismo atlas.
  * @param {Session} session
@@ -193,7 +204,7 @@ async function boot() {
   wireFirstGesture(session.game);
   runtime.onChange('audio', '', () => session.game.audio.refresh());
   runtime.onChange('render', 'renderer', () => swapRenderer(session, runtime));
-  runtime.startWatching();
+  if (isLocalDevHost()) runtime.startWatching();
   startFrameLoop(session);
 }
 
