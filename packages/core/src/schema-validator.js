@@ -2,7 +2,8 @@
 /**
  * Validador de un subconjunto estándar de JSON Schema.
  * Soporta: type (object, array, string, number, integer, boolean), required,
- * properties, additionalProperties:false, items, enum, minimum, maximum y default.
+ * properties, additionalProperties:false, items, minItems, maxItems, enum,
+ * minimum, maximum y default.
  * Aplica los defaults del esquema al validar: los valores por defecto viven
  * en el esquema, nunca en el código. Los errores indican ruta y motivo.
  */
@@ -175,6 +176,12 @@ function validateObject(value, schema, path, errors) {
  * @returns {any[]}
  */
 function validateArray(value, schema, path, errors) {
+  if (typeof schema.minItems === 'number' && value.length < schema.minItems) {
+    errors.push(err(path, `el arreglo tiene ${value.length} items; el minimo es ${schema.minItems}`));
+  }
+  if (typeof schema.maxItems === 'number' && value.length > schema.maxItems) {
+    errors.push(err(path, `el arreglo tiene ${value.length} items; el maximo es ${schema.maxItems}`));
+  }
   if (!schema.items || typeof schema.items !== 'object') {
     errors.push(err(path, 'el esquema del arreglo no declara "items"'));
     return value.slice();

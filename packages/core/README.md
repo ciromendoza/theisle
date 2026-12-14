@@ -22,19 +22,20 @@ Los tipos compartidos viven en `src/types.js` (solo JSDoc).
 
 Soportado: `type` (`object`, `array`, `string`, `number`, `integer`,
 `boolean`), `required`, `properties`, `additionalProperties: false`, `items`,
-`enum`, `minimum`, `maximum`, `default` (se aplican al validar; los valores
-por defecto viven en el esquema, nunca en el código).
+`minItems`, `maxItems`, `enum`, `minimum`, `maximum`, `default` (se aplican al
+validar; los valores por defecto viven en el esquema, nunca en el código).
 
 NO soportado: `$ref`, `$defs`, `oneOf`, `anyOf`, `allOf`, `not`, `if/then/else`,
-`pattern`, `format`, `const`, `multipleOf`, `minItems`, `maxItems`,
-`uniqueItems`, `type` como lista y `additionalProperties` como esquema.
+`pattern`, `format`, `const`, `multipleOf`, `uniqueItems`, `type` como lista y
+`additionalProperties` como esquema.
 
 Las claves de esquema desconocidas para el validador (p. ej. `title`,
-`description`, `$schema`, `minItems`, `maxItems`) se ignoran en la validación.
+`description`, `$schema`) se ignoran en la validación.
 Así los archivos siguen siendo JSON Schema válido: VS Code aplica todo lo que
 entiende (mapeo en `.vscode/settings.json`) y el validador propio solo su
-subconjunto. Los esquemas de `data/schema/` usan esta táctica, por ejemplo la
-longitud de `posM` la fija VS Code con `minItems`/`maxItems`.
+subconjunto. Los esquemas de `data/schema/` usan esta táctica para las claves
+decorativas; la longitud de `posM` la validan el validador propio y VS Code con
+`minItems`/`maxItems`.
 
 ## ConfigStore
 

@@ -88,7 +88,7 @@
               "items": { "type": "number" },
               "minItems": 2,
               "maxItems": 2,
-              "description": "Posición fija [x, y] en metros. El validador propio no valida longitud; VS Code sí."
+              "description": "Posición fija [x, y] en metros (exactamente 2 valores)."
             },
             "toneHz": {
               "type": "number",

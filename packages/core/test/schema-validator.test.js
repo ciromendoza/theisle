@@ -13,7 +13,7 @@ const schema = {
     speedMps: { type: 'number', minimum: 0.1, maximum: 100 },
     color: { type: 'string', default: '#4fd1c5' },
     flag: { type: 'boolean' },
-    posM: { type: 'array', items: { type: 'number' } },
+    posM: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 },
     listener: {
       type: 'object',
       additionalProperties: false,
@@ -93,6 +93,29 @@ test('valida los elementos de un arreglo con la ruta posM[i]', () => {
   assert.strictEqual(r.ok, false);
   assert.strictEqual(r.errors[0].path, 'posM[1]');
   assert.match(r.errors[0].message, /number/);
+});
+
+test('rechaza un arreglo mas corto que minItems e indica archivo y ruta', () => {
+  const r = validateSchema({ version: 1, speedMps: 5, posM: [1] }, schema);
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.errors[0].path, 'posM');
+  assert.match(r.errors[0].message, /minimo/);
+  assert.match(formatErrors('audio.json', r.errors), /audio\.json -> posM/);
+});
+
+test('rechaza un arreglo mas largo que maxItems e indica archivo y ruta', () => {
+  const r = validateSchema({ version: 1, speedMps: 5, posM: [1, 2, 3] }, schema);
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.errors[0].path, 'posM');
+  assert.match(r.errors[0].message, /maximo/);
+  assert.match(formatErrors('audio.json', r.errors), /audio\.json -> posM/);
+});
+
+test('acepta un arreglo con la longitud exacta de minItems y maxItems', () => {
+  const r = validateSchema({ version: 1, speedMps: 5, posM: [8, 0] }, schema);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.errors.length, 0);
+  assert.deepStrictEqual(r.value.posM, [8, 0]);
 });
 
 test('aplica los defaults del esquema, tambien anidados y en objetos ausentes', () => {
