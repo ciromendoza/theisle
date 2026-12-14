@@ -1,39 +1,78 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "render.json — render",
-  "description": "Escala de dibujo y colores. Los defaults viven en este esquema.",
+  "description": "Ajustes de render. Colores CSS en formato hexadecimal corto o largo (#rgb o #rrggbb); el fondo define el color de limpieza del frame. Los campos con default son opcionales: si faltan, se usa el default.",
   "type": "object",
-  "required": ["version", "pixelsPerMeter"],
+  "required": ["version", "pixelsPerMeter", "backgroundColor", "beaconColor", "beaconRadiusM"],
   "additionalProperties": false,
   "properties": {
-    "$schema": { "type": "string" },
+    "$schema": {
+      "type": "string"
+    },
     "version": {
       "type": "integer",
       "minimum": 1,
-      "description": "Versión del formato de este archivo."
+      "description": "Versión del formato."
+    },
+    "renderer": {
+      "type": "string",
+      "enum": ["webgl2", "canvas2d"],
+      "default": "webgl2",
+      "description": "Implementación del Renderer a usar. webgl2 tiene respaldo automático a canvas2d si no hay WebGL2. Cambiarlo en caliente reemplaza el renderer sin recargar."
+    },
+    "maxDevicePixelRatio": {
+      "type": "number",
+      "minimum": 1,
+      "default": 2,
+      "description": "Tope para devicePixelRatio: la resolución interna del canvas es tamaño CSS × min(devicePixelRatio, maxDevicePixelRatio)."
+    },
+    "maxInstancesPerBatch": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 256,
+      "description": "Capacidad del buffer de instancias de WebGL2: al llenarse se vacía (flush) y se sigue, con un draw call por vaciado."
     },
     "pixelsPerMeter": {
       "type": "number",
-      "minimum": 1,
-      "maximum": 512,
-      "description": "Escala de dibujo: píxeles por metro."
+      "exclusiveMinimum": 0,
+      "description": "Escala de render: píxeles CSS por metro. Cada renderer lo escala por el devicePixelRatio efectivo."
     },
     "backgroundColor": {
       "type": "string",
-      "default": "#14202b",
-      "description": "Color de fondo del canvas."
+      "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+      "description": "Color de fondo (limpieza del frame)."
     },
     "beaconColor": {
       "type": "string",
-      "default": "#e8c468",
-      "description": "Color del círculo del beacon."
+      "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+      "description": "Color del beacon."
     },
     "beaconRadiusM": {
       "type": "number",
-      "minimum": 0.05,
-      "maximum": 10,
-      "default": 0.5,
-      "description": "Radio visual del beacon en metros."
+      "exclusiveMinimum": 0,
+      "description": "Radio del beacon en metros."
+    },
+    "testSprite": {
+      "type": "object",
+      "description": "Andamiaje provisorio de pruebas: sprite (nombre en atlas.json) y posición [x, y] en metros para verificar el camino de texturas. Se quita cuando haya contenido real.",
+      "default": {},
+      "additionalProperties": false,
+      "properties": {
+        "sprite": {
+          "type": "string",
+          "minLength": 1,
+          "default": "test_a",
+          "description": "Nombre del sprite en atlas.json."
+        },
+        "posM": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2,
+          "maxItems": 2,
+          "default": [3, -2],
+          "description": "Posición del sprite [x, y] en metros."
+        }
+      }
     }
   }
 }

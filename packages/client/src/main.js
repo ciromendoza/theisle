@@ -1,9 +1,14 @@
 // @ts-check
 /**
- * Punto de entrada del cliente. Orquesta config, input, simulación, render y
- * audio. Si la carga inicial de la config falla, el juego NO arranca: muestra
- * el error en pantalla y termina. Los cambios en data/ se aplican sin refrescar
- * la página (SSE + revalidado); los cambios en archivos .js requieren refrescar.
+ * Punto de entrada del cliente. Orquesta config, input, simulación, render,
+ * audio y overlay. Los datos viven en data/; nada de reglas ni números de
+ * juego acá. El renderer se elige desde render.json (webgl2 con respaldo a
+ * canvas2d) y se puede cambiar en caliente: se libera el renderer viejo y se
+ * reemplaza el canvas por uno nuevo (un canvas solo admite un tipo de contexto
+ * en su vida; el teclado escucha en la ventana, así que sigue funcionando).
+ * Si la carga inicial de la config falla, el juego NO arranca. Los cambios en
+ * data/ se aplican sin refrescar (SSE + revalidado) cuando hay servidor de
+ * desarrollo; sin /__events el hot reload se desactiva en silencio.
  */
 
 import { createWorld } from '../../core/src/index.js';
@@ -11,139 +16,167 @@ import { createFixedStepLoop, createMovementSystem } from '../../sim/src/index.j
 import { createConfigRuntime } from './config-runtime.js';
 import { createInput } from './input.js';
 import { assertRenderer } from './renderer.js';
-import { createCanvas2DRenderer } from './canvas2d-renderer.js';
+import { createRenderer } from './renderer-factory.js';
+import { createProceduralAtlas } from './procedural-atlas.js';
 import { createScene } from './scene.js';
 import { createAudioBus } from './audio-bus.js';
 import { createDebugOverlay } from './debug-overlay.js';
 
-/**
- * @typedef {ReturnType<typeof setupGame>} Game
- */
+/** @typedef {import('./config-runtime.js').ConfigRuntime} ConfigRuntime */
+/** @typedef {ReturnType<typeof createRenderer>} RendererBundle */
+/** @typedef {ReturnType<typeof setupGame>} Game */
+/** @typedef {ReturnType<typeof createProceduralAtlas>} Atlas */
 
 /**
  * @typedef {Object} FrameStats
- * @property {number} simMs Milisegundos de simulación del frame actual.
- * @property {number} frameMs Milisegundos entre frames.
- * @property {number} lastTs Marca de tiempo del frame anterior (ms).
+ * @property {number} simMs
+ * @property {number} frameMs
+ * @property {number} lastTs
+ */
+
+/**
+ * Sesión de juego: bundle y canvas se reemplazan al cambiar de renderer.
+ * @typedef {Object} Session
+ * @property {Game} game
+ * @property {RendererBundle} bundle
+ * @property {Atlas} atlas
+ * @property {HTMLCanvasElement} canvas
  */
 
 /**
  * @param {string} message
  */
 function showError(message) {
-  const el = document.getElementById('error');
-  if (el) {
-    el.hidden = false;
-    el.textContent = message;
-  }
-  const prompt = document.getElementById('audio-prompt');
-  if (prompt) prompt.hidden = true;
+  const root = document.getElementById('overlay');
+  if (root) root.textContent = `error: ${message}`;
+  else console.error(message);
 }
 
 /**
- * Crea mundo, sistemas, renderer, escena, audio y overlay.
- * @param {import('./config-runtime.js').ConfigRuntime} runtime
+ * @param {ConfigRuntime} runtime
+ * @param {Atlas} atlas
  * @param {HTMLCanvasElement} canvas
- * @param {HTMLElement} overlayRoot
+ * @returns {RendererBundle}
  */
-function setupGame(runtime, canvas, overlayRoot) {
+function createRendererBundle(runtime, atlas, canvas) {
+  return createRenderer(canvas, { getRenderConfig: () => runtime.get('render'), atlas });
+}
+
+/**
+ * Reemplaza el canvas por uno nuevo con los mismos atributos. El renderer viejo
+ * ya debe estar liberado (dispose quita sus listeners).
+ * @param {HTMLCanvasElement} oldCanvas
+ * @returns {HTMLCanvasElement}
+ */
+function swapCanvas(oldCanvas) {
+  const fresh = /** @type {HTMLCanvasElement} */ (oldCanvas.cloneNode(false));
+  oldCanvas.replaceWith(fresh);
+  return fresh;
+}
+
+/**
+ * @param {ConfigRuntime} runtime
+ * @param {HTMLElement} overlayRoot
+ * @param {Atlas} atlas
+ * @returns {Game}
+ */
+function setupGame(runtime, overlayRoot, atlas) {
   const world = createWorld({ capacity: 8 });
   const player = world.createEntity();
+  const input = createInput();
   const movement = createMovementSystem(() => runtime.get('entity'));
   /** @type {FrameStats} */
-  const stats = { simMs: 0, frameMs: 16.7, lastTs: 0 };
+  const stats = { simMs: 0, frameMs: 0, lastTs: performance.now() };
   const loop = createFixedStepLoop({
+    step: (dt) => movement(world, dt),
     simConfig: () => runtime.get('sim'),
-    step: (dt) => {
-      const t0 = performance.now();
-      movement(world, dt);
-      stats.simMs += performance.now() - t0;
-    },
   });
-  const renderer = createCanvas2DRenderer(canvas);
-  assertRenderer(renderer);
   return {
-    runtime,
-    world,
-    player,
-    loop,
-    stats,
-    renderer,
-    input: createInput(),
+    runtime, world, player, input, loop, stats,
     scene: createScene({
       world,
       playerEntity: player,
       getEntityConfig: () => runtime.get('entity'),
       getRenderConfig: () => runtime.get('render'),
       getAudioConfig: () => runtime.get('audio'),
+      getAtlas: () => atlas,
     }),
-    audio: createAudioBus({ getAudioConfig: () => runtime.get('audio') }),
+    audio: createAudioBus(() => runtime.get('audio')),
     overlay: createDebugOverlay({ root: overlayRoot }),
   };
 }
 
 /**
- * El audio arranca con el primer gesto del usuario (política de autoplay).
- * @param {import('./config-runtime.js').ConfigRuntime} runtime
- * @param {import('./audio-bus.js').AudioBus} audio
+ * Primer gesto del usuario: desbloquea el audio y arranca la voz persistente
+ * del beacon (el AudioContext solo arranca tras un gesto). Se quita solo.
+ * @param {Game} game
  */
-function wireAudio(runtime, audio) {
-  const prompt = document.getElementById('audio-prompt');
-  /** @param {Event} event */
-  function onFirstGesture(event) {
-    event.preventDefault();
-    try {
-      audio.unlock();
-      const beacon = runtime.get('audio').events.beacon;
-      audio.playAt('beacon', { xM: beacon.posM[0], yM: beacon.posM[1] });
-    } catch (cause) {
-      showError(cause instanceof Error ? cause.message : String(cause));
-    }
-    if (prompt) prompt.hidden = true;
-    window.removeEventListener('pointerdown', onFirstGesture);
-    window.removeEventListener('keydown', onFirstGesture);
+function wireFirstGesture(game) {
+  const { audio, world, player } = game;
+  /** @param {Event} _event */
+  function unlock(_event) {
+    audio.unlock();
+    const i = player * 2;
+    audio.playAt('beacon', { xM: world.components.pos[i], yM: world.components.pos[i + 1] });
+    globalThis.removeEventListener('pointerdown', unlock);
+    globalThis.removeEventListener('keydown', unlock);
   }
-  window.addEventListener('pointerdown', onFirstGesture);
-  window.addEventListener('keydown', onFirstGesture);
+  globalThis.addEventListener('pointerdown', unlock);
+  globalThis.addEventListener('keydown', unlock);
 }
 
 /**
- * Bucle de frames: mide el tiempo y se lo pasa al loop fijo (que no mide nada).
- * @param {Game} game
+ * @param {Session} session
  */
-function startFrameLoop(game) {
-  const { loop, scene, renderer, audio, input, world, player, overlay, runtime, stats } = game;
+function startFrameLoop(session) {
+  const game = session.game;
   /** @param {number} ts */
   function frame(ts) {
-    const elapsedSec = stats.lastTs === 0 ? 0 : Math.min((ts - stats.lastTs) / 1000, 0.25);
-    if (stats.lastTs !== 0) stats.frameMs = ts - stats.lastTs;
+    const { stats, loop, scene, input, world, player, audio, overlay } = game;
+    const intervalMs = ts - stats.lastTs;
     stats.lastTs = ts;
-    stats.simMs = 0;
-
+    stats.frameMs = intervalMs;
     const intent = input.readIntent();
-    const { intent: intentComp } = world.components;
-    intentComp[player * 2] = intent.x;
-    intentComp[player * 2 + 1] = intent.y;
-
-    const { alpha } = loop.advance(elapsedSec);
-    const listener = scene.render(renderer, alpha);
+    world.components.intent[player * 2] = intent.x;
+    world.components.intent[player * 2 + 1] = intent.y;
+    const t0 = performance.now();
+    const result = loop.advance(intervalMs / 1000);
+    stats.simMs = performance.now() - t0;
+    const listener = scene.render(session.bundle.renderer, result.alpha);
     audio.setListener(listener);
+    const s = session.bundle.renderer.getStats();
     overlay.update({
-      frameMs: stats.frameMs,
+      frameMs: performance.now() - t0,
       simMs: stats.simMs,
-      fps: stats.frameMs > 0 ? 1000 / stats.frameMs : 0,
-      configErrors: runtime.getErrors(),
+      fps: 1000 / Math.max(1, stats.frameMs),
+      configErrors: game.runtime.getErrors(),
+      renderer: s.renderer,
+      sprites: s.sprites,
+      drawCalls: s.drawCalls,
+      notice: session.bundle.notice,
     });
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 }
 
+/**
+ * Cambio de renderer en caliente (render.json): se libera el viejo quitando sus
+ * listeners y se crea el nuevo en un canvas fresco con el mismo atlas.
+ * @param {Session} session
+ * @param {ConfigRuntime} runtime
+ */
+function swapRenderer(session, runtime) {
+  session.bundle.dispose();
+  session.canvas = swapCanvas(session.canvas);
+  session.bundle = createRendererBundle(runtime, session.atlas, session.canvas);
+}
+
 async function boot() {
   const canvas = /** @type {HTMLCanvasElement | null} */ (document.getElementById('game'));
-  const overlayRoot = /** @type {HTMLElement | null} */ (document.getElementById('debug'));
+  const overlayRoot = document.getElementById('overlay');
   if (!canvas || !overlayRoot) {
-    showError('faltan elementos base en index.html');
+    showError('faltan #game o #overlay en index.html');
     return;
   }
   const runtime = createConfigRuntime();
@@ -153,11 +186,15 @@ async function boot() {
     showError(cause instanceof Error ? cause.message : String(cause));
     return;
   }
-  const game = setupGame(runtime, canvas, overlayRoot);
-  wireAudio(runtime, game.audio);
-  runtime.onChange('audio', '', () => game.audio.refresh());
+  const atlas = createProceduralAtlas(runtime.get('atlas'));
+  /** @type {Session} */
+  const session = { canvas, bundle: createRendererBundle(runtime, atlas, canvas), atlas, game: setupGame(runtime, overlayRoot, atlas) };
+  assertRenderer(session.bundle.renderer);
+  wireFirstGesture(session.game);
+  runtime.onChange('audio', '', () => session.game.audio.refresh());
+  runtime.onChange('render', 'renderer', () => swapRenderer(session, runtime));
   runtime.startWatching();
-  startFrameLoop(game);
+  startFrameLoop(session);
 }
 
-boot();
+void boot();

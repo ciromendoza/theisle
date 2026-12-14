@@ -8,7 +8,7 @@
 
 import { ConfigStore } from '../../core/src/index.js';
 
-const FILES = ['entity', 'audio', 'sim', 'render'];
+  const FILES = ['entity', 'audio', 'sim', 'render', 'atlas'];
 
 /**
  * @typedef {Object} RuntimeState
@@ -26,7 +26,7 @@ const FILES = ['entity', 'audio', 'sim', 'render'];
  * @property {(name: string, path?: string) => any} get Valor actual (con defaults aplicados).
  * @property {(name: string, path: string, cb: (next: any, prev: any) => void) => void} onChange
  * @property {() => string[]} getErrors Errores de recarga acumulados (para el overlay).
- * @property {() => void} startWatching Suscribe /__events y recarga al cambiar data/.
+ * @property {() => void} startWatching Suscribe /__events y recarga al cambiar data/; sin SSE se desactiva en silencio.
  * @property {() => void} stopWatching
  */
 
@@ -111,12 +111,25 @@ async function initStores(state) {
  * @param {RuntimeState} state
  */
 function startWatching(state) {
-  const make = state.eventSourceFactory ?? ((url) => new EventSource(url));
-  state.source = make(joinUrl(state.baseUrl, '/__events'));
-  state.source.addEventListener('config-changed', (event) => {
+  /** @type {EventSource} */
+  let source;
+  try {
+    const make = state.eventSourceFactory ?? ((url) => new EventSource(url));
+    source = make(joinUrl(state.baseUrl, '/__events'));
+  } catch {
+    // Sitio estático sin /__events: hot reload desactivado en silencio.
+    return;
+  }
+  state.source = source;
+  source.addEventListener('config-changed', (event) => {
     const fileName = String(/** @type {MessageEvent} */ (event).data);
     const store = state.stores.get(fileName.replace(/\.json$/, ''));
     if (store) void store.load();
+  });
+  source.addEventListener('error', () => {
+    // Sin SSE (producción): se cierra y queda desactivado, sin errores.
+    source.close();
+    if (state.source === source) state.source = null;
   });
 }
 

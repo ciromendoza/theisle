@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "atlas.json — atlas de sprites",
+  "description": "Sprites en píxeles del atlas (el origen está arriba a la izquierda; v crece hacia abajo). Un atlas real (source: image) necesita un gutter de 2 px entre sprites, rellenado extendiendo el color del borde hacia afuera: con NEAREST y sin mipmaps, así se evita que un sprite se pinte con los colores del vecino en los bordes.",
+  "type": "object",
+  "required": ["version", "source", "size", "sprites"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Versión del formato."
+    },
+    "source": {
+      "type": "string",
+      "enum": ["procedural", "image"],
+      "default": "procedural",
+      "description": "procedural: el atlas lo genera el cliente (bloques de prueba). image: arte propio en la imagen indicada abajo."
+    },
+    "image": {
+      "type": "string",
+      "description": "Ruta de la imagen del atlas; solo se usa si source es \"image\". Con source \"procedural\" este campo se ignora."
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 8,
+      "maximum": 2048,
+      "default": 64,
+      "description": "Tamaño lateral del atlas en píxeles (cuadrado)."
+    },
+    "sprites": {
+      "type": "object",
+      "description": "Mapa nombre -> rectángulo {x, y, w, h} en píxeles. El validador propio no valida claves dinámicas; patternProperties lo cubre en el editor. \"white\" (texel blanco) es obligatorio para los rectángulos sólidos.",
+      "patternProperties": {
+        "^[A-Za-z0-9_]+$": {
+          "type": "object",
+          "required": ["x", "y", "w", "h"],
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Borde izquierdo en píxeles."
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Borde superior en píxeles."
+            },
+            "w": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Ancho en píxeles."
+            },
+            "h": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Alto en píxeles."
+            }
+          }
+        }
+      }
+    }
+  }
+}

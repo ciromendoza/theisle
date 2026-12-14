@@ -1,0 +1,12 @@
+{
+  "$schema": "./schema/atlas.schema.json",
+  "version": 1,
+  "source": "procedural",
+  "size": 64,
+  "sprites": {
+    "white": { "x": 2, "y": 2, "w": 4, "h": 4 },
+    "test_a": { "x": 16, "y": 16, "w": 8, "h": 8 },
+    "test_b": { "x": 36, "y": 16, "w": 8, "h": 8 },
+    "test_c": { "x": 16, "y": 36, "w": 8, "h": 8 }
+  }
+}
