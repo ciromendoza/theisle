@@ -3,6 +3,9 @@
   "version": 1,
   "source": "procedural",
   "size": 64,
+  "background": "#ffffff",
+  "probeColors": ["#e0574f", "#4f81e0", "#57b95c"],
+  "gutterPx": 2,
   "sprites": {
     "white": { "x": 2, "y": 2, "w": 4, "h": 4 },
     "test_a": { "x": 16, "y": 16, "w": 8, "h": 8 },

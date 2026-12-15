@@ -12,6 +12,22 @@
       "minimum": 1,
       "description": "Versión del formato de este archivo."
     },
+    "spawn": {
+      "type": "object",
+      "required": ["posM"],
+      "additionalProperties": false,
+      "description": "Posición de aparición del dino. Cuenta en el próximo spawn (un cambio en caliente no mueve al dino vivo).",
+      "properties": {
+        "posM": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Posición [x, y] en metros."
+        }
+      },
+      "default": { "posM": [0, 0] }
+    },
     "interaction": {
       "type": "object",
       "required": ["drinkPerSec"],

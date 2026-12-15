@@ -1,6 +1,7 @@
 {
   "$schema": "./schema/world.schema.json",
   "version": 1,
+  "spawn": { "posM": [0, 0] },
   "interaction": {
     "requireStill": true,
     "drinkPerSec": 25

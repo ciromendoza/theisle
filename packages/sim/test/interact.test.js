@@ -66,6 +66,7 @@ const cfg = {
     },
   },
   world: {
+    spawn: { posM: [0, 0] },
     interaction: { requireStill: true, drinkPerSec: 25 },
     waterPoints: [{ id: 'w1', posM: [0, 0], interactRadiusM: 2, color: '#38bdf8' }],
     foodNodes: [
@@ -226,4 +227,34 @@ test('el conjunto de interacción es determinista', () => {
     ];
   };
   assert.deepStrictEqual(run(), run());
+});
+
+test('con requireStill true, cualquier intención de movimiento impide comer', () => {
+  const a = spawnOne();
+  a.c.pos[a.id * 2] = -5;
+  a.c.hunger[a.id] = 90;
+  a.c.intentInteract[a.id] = 1;
+  for (const [x, y] of [[1, 0], [0, -1], [-0.6, 0.8]]) {
+    a.c.intent[a.id * 2] = x;
+    a.c.intent[a.id * 2 + 1] = y;
+    a.tick(1);
+    assert.strictEqual(a.c.hunger[a.id], 90, `no come con intención (${x}, ${y})`);
+    assert.strictEqual(a.c.isInteracting[a.id], 0);
+  }
+  assert.strictEqual(a.nodes.get('c1').remaining, 4, 'el nodo no se gasta');
+});
+
+test('con requireStill false, comer con intención de movimiento sí funciona', () => {
+  const b = spawnOne();
+  b.c.pos[b.id * 2] = -5;
+  b.c.hunger[b.id] = 90;
+  b.c.intentInteract[b.id] = 1;
+  b.c.intent[b.id * 2 + 1] = -1;
+  const loose = createInteractSystem(
+    () => ({ ...cfg, world: { ...cfg.world, interaction: { requireStill: false, drinkPerSec: 25 } } }),
+    b.nodes,
+  );
+  loose(b.world, 1);
+  assert.strictEqual(b.c.hunger[b.id], 100, '1 unidad × 10 de hambre con requireStill false');
+  assert.strictEqual(b.nodes.get('c1').remaining, 3, 'se gasta el nodo');
 });

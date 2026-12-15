@@ -40,6 +40,7 @@
 
 /**
  * @typedef {Object} WorldConfig
+ * @property {{ posM: number[] }} spawn Posición de aparición del dino [x, y] en metros.
  * @property {{ requireStill: boolean, drinkPerSec: number }} interaction
  * @property {WaterPoint[]} waterPoints
  * @property {FoodNode[]} foodNodes

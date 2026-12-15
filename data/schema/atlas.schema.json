@@ -31,6 +31,24 @@
       "default": 64,
       "description": "Tamaño lateral del atlas en píxeles (cuadrado)."
     },
+    "background": {
+      "type": "string",
+      "default": "#ffffff",
+      "description": "Color de fondo del atlas generado (también el color del sprite \"white\")."
+    },
+    "probeColors": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "default": ["#e0574f", "#4f81e0", "#57b95c"],
+      "description": "Colores de prueba de los sprites, por orden de clave (solo con source: procedural)."
+    },
+    "gutterPx": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 2,
+      "description": "Gutter en píxeles alrededor de cada sprite generado."
+    },
     "sprites": {
       "type": "object",
       "description": "Mapa nombre -> rectángulo {x, y, w, h} en píxeles. El validador propio no valida claves dinámicas; patternProperties lo cubre en el editor. \"white\" (texel blanco) es obligatorio para los rectángulos sólidos.",

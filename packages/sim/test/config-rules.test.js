@@ -90,6 +90,7 @@ function validFoods() {
  */
 function validWorld() {
   return {
+    spawn: { posM: [0, 0] },
     interaction: { requireStill: true, drinkPerSec: 25 },
     waterPoints: [{ id: 'water_a', posM: [2, 0], interactRadiusM: 2.5, color: '#38bdf8' }],
     foodNodes: [

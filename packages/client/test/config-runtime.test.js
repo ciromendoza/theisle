@@ -7,7 +7,12 @@
  */
 import test from 'node:test';
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { createConfigRuntime } from '../src/config-runtime.js';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
 /** Doble de EventSource que registra handlers y respeta close(). */
 function createFakeSource() {
@@ -121,6 +126,7 @@ function validFoodsBody() {
 function validWorldBody() {
   return {
     version: 1,
+    spawn: { posM: [0, 0] },
     interaction: { requireStill: true, drinkPerSec: 25 },
     waterPoints: [{ id: 'water_a', posM: [2, 0], interactRadiusM: 2.5, color: '#38bdf8' }],
     foodNodes: [
@@ -327,6 +333,32 @@ test('una dieta inválida en foods impide el arranque, con archivo y ruta', asyn
     () => runtime.init(),
     (error) => {
       assert.match(error.message, /foods\.json -> foods\.fern\.diets\[0\]/);
+      return true;
+    },
+  );
+});
+
+test('un spawn.posM con longitud distinta de 2 impide el arranque, con archivo y ruta', async () => {
+  const bodies = validBodies();
+  bodies.world.spawn = { posM: [1, 2, 3] };
+  const base = createDataFetch(bodies);
+  const worldSchema = readFileSync(path.join(root, 'data/schema/world.schema.json'), 'utf8');
+  const fetchImpl = /** @type {typeof fetch} */ ((input) => {
+    const url = String(input);
+    if (url.endsWith('data/schema/world.schema.json')) {
+      return Promise.resolve(/** @type {Response} */ (/** @type {unknown} */ ({
+        ok: true,
+        status: 200,
+        text: async () => worldSchema,
+      })));
+    }
+    return base(input);
+  });
+  const runtime = createConfigRuntime({ fetchImpl });
+  await assert.rejects(
+    () => runtime.init(),
+    (error) => {
+      assert.match(error.message, /world\.json -> spawn\.posM/);
       return true;
     },
   );

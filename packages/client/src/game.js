@@ -65,7 +65,9 @@ import { createHud } from './hud.js';
  */
 
 /**
- * Respawn del dino con la especie y el growth inicial del entity config.
+ * Spawn del dino con la especie y el growth inicial del entity config, en la
+ * posición de aparición de world.json. El hot reload de world.json no mueve al
+ * dino vivo: la posición solo cuenta en el próximo spawn.
  * @param {ConfigRuntime} runtime
  * @param {World} world
  * @param {SpeciesRegistry} registry
@@ -81,11 +83,12 @@ function spawnPlayer(runtime, world, registry, player) {
     species: cfgs.species[name],
     curves: cfgs.curves.curves,
   });
+  const posM = cfgs.world.spawn.posM;
   const i = player * 2;
-  world.components.pos[i] = 0;
-  world.components.pos[i + 1] = 0;
-  world.components.posPrev[i] = 0;
-  world.components.posPrev[i + 1] = 0;
+  world.components.pos[i] = posM[0];
+  world.components.pos[i + 1] = posM[1];
+  world.components.posPrev[i] = posM[0];
+  world.components.posPrev[i + 1] = posM[1];
 }
 
 /**

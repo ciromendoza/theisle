@@ -227,3 +227,33 @@ test('la pista del HUD no se muestra con el dino muerto', async () => {
     env.restore();
   }
 });
+
+test('la posición de aparición sale de world.json -> spawn.posM', async () => {
+  const els = bootElements();
+  const env = installGlobals(els);
+  /** @type {any} */
+  const g = globalThis;
+  const realFetch = g.fetch;
+  g.fetch = (input) => {
+    const url = String(input);
+    if (url.endsWith('data/world.json')) {
+      const body = JSON.parse(readFileSync(path.join(root, 'data/world.json'), 'utf8'));
+      body.spawn = { posM: [3, -2] };
+      return Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify(body) });
+    }
+    return realFetch(input);
+  };
+  try {
+    const session = await boot();
+    assert.ok(session);
+    env.frames[0](performance.now() + 16);
+    const { pos, posPrev } = session.game.world.components;
+    const i = session.game.player * 2;
+    assert.strictEqual(pos[i], 3, 'x de aparición desde los datos');
+    assert.strictEqual(pos[i + 1], -2, 'y de aparición desde los datos');
+    assert.strictEqual(posPrev[i], 3, 'posPrev también parte del spawn');
+    assert.strictEqual(posPrev[i + 1], -2);
+  } finally {
+    env.restore();
+  }
+});
