@@ -1,13 +1,16 @@
 // @ts-check
 /**
- * Cableado del juego: un host de sim (createGameHost) con UN jugador local
- * dentro —input → setInput → advance— y la salida (escena, HUD, audio y
- * overlay). El host posee el mundo, los nodos de comida, el reloj y la
- * grilla; acá no vive ningún estado de juego. Los datos viven en data/;
- * nada de reglas ni números de juego acá.
+ * Cableado del juego sobre GameView: la vista local (un host con UN jugador
+ * local — input → pushInput → advanceFrame) o la remota (?server=, mundo
+ * espejo por snapshots) y la salida (escena, HUD, audio y overlay). La escena,
+ * el HUD, el audio y el overlay leen SOLO de la vista: acá no vive ningún
+ * estado de juego. Los datos viven en data/; nada de reglas ni números de
+ * juego acá.
  */
 
-import { createGameHost, sampleLight, componentsOf } from '../../sim/src/index.js';
+import { createGameHost } from '../../sim/src/index.js';
+import { createLocalGameView, createRemoteGameView } from './game-view.js';
+import { createNetClient } from './net-client.js';
 import { createInput } from './input.js';
 import { createScene } from './scene.js';
 import { createAudioBus } from './audio-bus.js';
@@ -15,13 +18,11 @@ import { createDebugOverlay } from './debug-overlay.js';
 import { createHud } from './hud.js';
 
 /** @typedef {import('./config-runtime.js').ConfigRuntime} ConfigRuntime */
+/** @typedef {import('./game-view.js').GameView} GameView */
 /** @typedef {import('../../core/src/types.js').World} World */
-/** @typedef {import('../../sim/src/game-host.js').GameHost} GameHost */
 /** @typedef {import('./browser-events.js').RendererBundle} RendererBundle */
+/** @typedef {import('../../sim/src/curves.js').GameConfigs} GameConfigs */
 /** @typedef {ReturnType<typeof import('./procedural-atlas.js').createProceduralAtlas>} Atlas */
-
-/** Id externo del jugador local dentro del host. */
-const LOCAL_ID = 'local';
 
 /**
  * @typedef {Object} FrameStats
@@ -33,17 +34,13 @@ const LOCAL_ID = 'local';
 /**
  * @typedef {Object} Game
  * @property {ConfigRuntime} runtime
- * @property {World} world
- * @property {number} player Entidad del jugador local.
- * @property {string} localId
- * @property {GameHost} host
+ * @property {World} world Mundo de la vista (para el gesto de audio).
+ * @property {number} player Entidad local (0 si aún no existe).
+ * @property {GameView} view
  * @property {ReturnType<typeof createInput>} input
  * @property {FrameStats} stats
- * @property {import('../../sim/src/food-nodes.js').FoodNodes} foodNodes
- * @property {{ timeOfDay: number, tick: (dt: number) => void }} dayClock
- * @property {() => { color: string, alpha: number, phaseName: string } | null} getDaylight
- * @property {() => void} spawn Reaparece el jugador local (conserva el id de
- *   entidad: la reutilización del mundo es LIFO).
+ * @property {() => void} spawn Reaparece al jugador local (la reutilización de
+ *   entidades del mundo es LIFO: conserva el id).
  * @property {ReturnType<typeof createHud>} hud
  * @property {ReturnType<typeof createScene>} scene
  * @property {ReturnType<typeof createAudioBus>} audio
@@ -60,28 +57,20 @@ const LOCAL_ID = 'local';
  */
 
 /**
- * Salida del juego: HUD, escena, audio y overlay cableados al host y al
+ * Salida del juego: HUD, escena, audio y overlay cableados a la vista y al
  * runtime (sin estado de juego acá).
  * @param {ConfigRuntime} runtime
  * @param {HTMLElement} overlayRoot
  * @param {Atlas} atlas
- * @param {GameHost} host
- * @param {number} player
- * @param {() => { color: string, alpha: number, phaseName: string } | null} getDaylight
+ * @param {GameView} view
  */
-function outputOf(runtime, overlayRoot, atlas, host, player, getDaylight) {
-  const world = host.getWorld();
+function outputOf(runtime, overlayRoot, atlas, view) {
   const getGameConfigs = () => runtime.getConfigs();
   return {
     hud: createHud(),
     scene: createScene({
-      world,
-      playerEntity: player,
-      getPlayerGrowth: () => componentsOf(world).growth[player],
+      view,
       getGameConfigs,
-      getFoodNodes: () => host.foodNodes,
-      getGrid: host.getGrid,
-      getDaylight,
       getRenderConfig: () => runtime.get('render'),
       getAudioConfig: () => runtime.get('audio'),
       getAtlas: () => atlas,
@@ -95,34 +84,25 @@ function outputOf(runtime, overlayRoot, atlas, host, player, getDaylight) {
  * @param {ConfigRuntime} runtime
  * @param {HTMLElement} overlayRoot
  * @param {Atlas} atlas
+ * @param {string} [serverUrl] ws://... = modo remoto; vacío = un jugador.
  * @returns {Game}
  */
-export function setupGame(runtime, overlayRoot, atlas) {
+export function setupGame(runtime, overlayRoot, atlas, serverUrl = '') {
   const getGameConfigs = () => runtime.getConfigs();
-  const host = createGameHost({ getGameConfigs });
-  const player = host.addPlayer(LOCAL_ID);
+  const view = serverUrl
+    ? createRemoteGameView({ getGameConfigs, net: createNetClient({ url: serverUrl }) })
+    : createLocalGameView({ getGameConfigs, gameHost: createGameHost({ getGameConfigs }) });
   const input = createInput();
-  const getDaylight = () => {
-    const dn = runtime.getConfigs().daynight;
-    return dn ? sampleLight(host.dayClock.timeOfDay, dn.keyframes) : null;
-  };
   /** @type {FrameStats} */
   const stats = { simMs: 0, frameMs: 0, lastTs: performance.now() };
   return {
     runtime,
-    world: host.getWorld(),
-    player,
-    localId: LOCAL_ID,
-    host,
+    world: view.getWorld(),
+    player: view.getLocalEntity() ?? 0,
+    view,
     input,
     stats,
-    foodNodes: host.foodNodes,
-    dayClock: host.dayClock,
-    getDaylight,
-    spawn: () => {
-      host.removePlayer(LOCAL_ID);
-      host.addPlayer(LOCAL_ID);
-    },
-    ...outputOf(runtime, overlayRoot, atlas, host, player, getDaylight),
+    spawn: () => view.spawn(),
+    ...outputOf(runtime, overlayRoot, atlas, view),
   };
 }

@@ -12,17 +12,37 @@ Estado actual del repositorio. Lo que todavía no existe se marca **pendiente**.
   velocidad por celda (`terrain-grid.js`, `movement.js`), reloj de día/noche
   y muestreo de la luz (`daynight.js`), nodos de comida,
   interacción (beber/comer), metabolismo, crecimiento y reglas semánticas
-  (`config-rules.js`, `map-rules.js`, `daynight-rules.js`, `sit-rules.js`).
+  (`config-rules.js`, `map-rules.js`, `daynight-rules.js`, `sit-rules.js`,
+  `net-rules.js`).
   Además: `game-host.js` (host de juego con N jugadores: alta/baja,
   `setInput` saneado, `advance(elapsedSec)`, estado compartido de nodos,
-  reloj y grilla; sin colisión dino contra dino), `snapshot.js` (snapshots
-  JSON por id externo de jugador y `applySnapshot` sobre un mundo espejo) y
-  `config-load.js` (carga de `data/` con lectura inyectada). Depende solo de `core`.
+  reloj y grilla; capacidad por defecto `net.maxPlayers`; sin colisión dino
+  contra dino), `snapshot.js` (snapshots JSON por id externo de jugador y
+  `applySnapshot` sobre un mundo espejo), `config-hash.js` (hash de config
+  FNV-1a sobre JSON canónico, para el `welcome`) y `config-load.js` (carga de
+  `data/` con lectura inyectada). Depende solo de `core`.
+- `packages/net` — protocolo v0 de mensajes JSON cliente↔servidor
+  (`protocol.js`): `join`, `input`, `ping` / `welcome`, `snapshot` (el
+  snapshot del host sin tocar + `lastSeqs`, el acuse de la última seq
+  procesada por jugador), `pong`, `error`. Módulo puro (sin DOM ni sockets):
+  parsea, valida tipos y tamaño máximo y NUNCA lanza por datos malos.
+- `packages/server` — servidor WebSocket en Node (paquete `ws`, con
+  `perMessageDeflate: false`) que ejecuta el host de juego: `server.js`
+  (bucle `tick()` a `tickHz` con reloj inyectable, difusión de snapshots a
+  `snapshotHz` con UNA serialización por envío, salteo por
+  `maxBufferedBytes`), `sessions.js` (join → welcome con `configHash`, acuse
+  `lastSeqs`, ventanas de tasa de 1 s, `joinTimeoutSec`) y `main.js`
+  (arranque con `fs`, `HOST`/`PORT`, cierre limpio SIGINT/SIGTERM). El loop
+  de paso fijo del host limita cada iteración a `maxStepsPerFrame` pasos y
+  descarta el tiempo excedente (sin ráfaga tras un bloqueo).
 - `packages/client` — navegador: input, renderers (WebGL2 propio con respaldo
-  Canvas 2D), escena, HUD, audio posicional, config en caliente y orquestación
-  (`game.js` cablea un `createGameHost` con un jugador local, `boot.js`
-  arranca, `frame-loop.js` dibuja).
-  Va sobre `sim` y `core`.
+  Canvas 2D), escena (todos los dinos), HUD del jugador local, audio
+  posicional, config en caliente y orquestación sobre `GameView`
+  (`game-view.js`: vista local con un `createGameHost` en proceso o vista
+  remota con mundo espejo por `applySnapshot`; `net-client.js`: WebSocket
+  nativo con ping/RTT y estadísticas; `game.js` cablea, `boot.js` arranca
+  (con `?server=ws://...` elige modo remoto), `frame-loop.js` dibuja).
+  Va sobre `sim`, `net` y `core`.
 - `tools/dev-server.mjs` — servidor estático + SSE (`/__events`) para
   desarrollo, solo `node:http` y `node:fs`.
 - `tools/headless-run.mjs` — verificación headless en Node: carga `data/` con
@@ -30,9 +50,11 @@ Estado actual del repositorio. Lo que todavía no existe se marca **pendiente**.
   programadas, aserciones sobre el resultado y determinismo entre dos
   corridas (código de salida distinto de cero si algo falla).
 
-Regla: `client → sim → core`. `core` no importa nada; `core` y `sim` no usan
-DOM, ni relojes, ni azar del entorno (`Date.now`, `performance.now` y
-`Math.random` no aparecen: el tiempo entra siempre por parámetro).
+Regla: `client → sim → core` y `client → net`; solo `packages/server` importa
+`ws`. `core` no importa nada; `core`, `sim` y `net` no usan DOM, ni relojes,
+ni azar del entorno (`Date.now`, `performance.now` y `Math.random` no
+aparecen: el tiempo entra siempre por parámetro). Los relojes reales viven en
+`packages/server` y en el cliente.
 
 ## data/: única fuente de verdad
 
@@ -53,6 +75,7 @@ semánticas (ver «Validación»).
 | `daynight.json` | Reloj de día/noche: `dayLengthSec`, `startTimeOfDay`, `hourAtZero` y keyframes de tinte `{t, name, color, alpha}`. |
 | `audio.json` | Voces, listener, eventos (fuentes), curva y parámetros de atenuación/paneo. |
 | `sim.json` | Frecuencia de tick y pasos máximos por frame. |
+| `net.json` | Red y servidor: host, puerto, `snapshotHz` (≤ `tickHz`), `maxPlayers` (1..64), `maxInputsPerSec`, `maxMessageBytes`, `maxBufferedBytes`, `joinTimeoutSec` y `rateViolationLimit` (todos con reglas semánticas en `net-rules.js`). |
 | `render.json` | Renderer, píxeles por metro, colores de beacon/fondo, devicePixelRatio máximo, instancias por lote, sprite de prueba, umbral del HUD, alfa de nodo agotado y escala vertical del dino sentado. |
 | `atlas.json` | Sprites en píxeles; para el atlas procedural: fondo, colores de prueba y gutter. |
 
@@ -101,31 +124,33 @@ hora (la fracción vive en el reloj, y `startTimeOfDay` no lo mueve).
 
 ## Convenciones
 
-- Cero dependencias npm (sin `node_modules` ni lockfile); JavaScript ESM con
-  imports relativos `.js`.
+- Una única dependencia npm: `ws`, con versión EXACTA y solo para
+  `packages/server` (ADR 002); `package-lock.json` commiteado y `npm ci`
+  previo a `npm test`. JavaScript ESM con imports relativos `.js`.
 - JSDoc con `// @ts-check`; tipos en `core/src/types.js` y `sim/src/curves.js`.
 - Archivo ≤ 300 líneas, función ≤ 40, módulos de arranque < 200.
 - Cero constantes de juego en el código: viven en `data/` con defaults en los
   esquemas. En código solo quedan constantes técnicas (conversiones de
   unidad, clamps de dominio, layout del HUD, algoritmos del motor).
-- `core` y `sim` sin DOM, relojes ni azar del entorno.
+- `core`, `sim` y `net` sin DOM, relojes ni azar del entorno.
 
 ## Correr y testear
 
-- `npm run dev` → http://127.0.0.1:8080 (WASD/flechas, Shift corre, E
-  bebe/come, C se sienta). `npm test` → `node:test`, sin instalar nada.
+- `npm ci` (una vez) y después `npm run dev` → http://127.0.0.1:8080
+  (WASD/flechas, Shift corre, E bebe/come, C se sienta) y `npm run server` →
+  `ws://127.0.0.1:8081`. Con ambos, dos pestañas en
+  http://127.0.0.1:8080/?server=ws://127.0.0.1:8081 se ven mutuamente.
+  `npm test` → `node:test` (requiere `npm ci`).
 - `node tools/headless-run.mjs` → verificación headless en Node (dos
   jugadores, aserciones y determinismo).
 
 ## Pendiente
 
 - Remapeo de teclas: no configurable todavía (las teclas viven en `input.js`).
-- Red y servidor autoritativo: pendiente (ADR 005); `ws` se instalará recién
-  desde M7 (ADR 002). El host (`createGameHost`) ya es el estado autoritativo
-  ejecutable fuera del navegador (el reloj de día/noche vive en él).
-- Predicción del cliente y snapshot binario o por delta: pendientes (hoy los
-  snapshots son JSON completos).
-- Comparación de versión o hash de config al conectarse: pendiente (un
-  cliente necesita las mismas configs que el host para derivar los máximos
-  del HUD).
+- Predicción del cliente e interpolación: pendientes (el remoto dibuja el
+  último snapshot tal cual: se notan los saltos de `snapshotHz` y el retraso
+  de red).
+- Snapshot binario o por delta e interés espacial: pendientes (hoy los
+  snapshots son JSON completos para todos).
+- Validación de `Origin` y TLS (`wss://`): pendientes.
 - Combate y mapa (minimapa): pendientes.

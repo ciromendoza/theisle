@@ -93,6 +93,11 @@ export function validBodies() {
       },
     },
     sim: { version: 1 },
+    net: {
+      version: 1, host: '127.0.0.1', port: 8081, snapshotHz: 10, maxPlayers: 8,
+      maxInputsPerSec: 60, maxMessageBytes: 1024, maxBufferedBytes: 65536,
+      joinTimeoutSec: 10, rateViolationLimit: 2,
+    },
     foods: validFoodsBody(),
     world: validWorldBody(),
     terrain: validTerrainBody(),
@@ -294,5 +299,10 @@ export function validGameConfigs() {
     },
     sim: { tickHz: 20, maxStepsPerFrame: 5 },
     render: { sittingScale: 0.7 },
+    net: {
+      host: '127.0.0.1', port: 8081, snapshotHz: 10, maxPlayers: 8,
+      maxInputsPerSec: 60, maxMessageBytes: 1024, maxBufferedBytes: 65536,
+      joinTimeoutSec: 10, rateViolationLimit: 2,
+    },
   });
 }

@@ -6,6 +6,10 @@
   "description": "ISLE-LITE: survival 2D top-down con motor propio, sin dependencias.",
   "scripts": {
     "dev": "node tools/dev-server.mjs",
+    "server": "node packages/server/src/main.js",
     "test": "node --test"
+  },
+  "dependencies": {
+    "ws": "8.23.1"
   }
 }

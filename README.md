@@ -1,31 +1,36 @@
 # ISLE-LITE
 
 Survival 2D top-down de dinosaurios con motor propio en JavaScript. Sin
-dependencias: solo Node (módulos nativos) y APIs del navegador, sin bundler ni
-paso de compilación.
+bundler ni paso de compilación; una única dependencia npm (`ws`, exacta, solo
+para el servidor WebSocket; el cliente usa el WebSocket del navegador).
 
-Este paso (M5a) es el dino y su supervivencia: la especie se elige en
-`data/entity.json` (carnivoro_a o herbivoro_a, cada una con su dieta —carne o
-fern—), con stats según el growth (0 = cría, 1 = adulto; sube con el tiempo
-vivo y en un minuto se ve crecer y cambiar de etapa). Shift corre gastando
-stamina (a cero deja de correr hasta recuperar el porcentaje configurado); el
-hambre y la sed bajan con la actividad, dañan la salud al llegar a cero y con
-la salud en cero el dino muere. Cerca de un punto de agua o de un nodo de
-comida, E (quieto) bebe o come según la dieta de la especie; los nodos se
-agotan y reaparecen. C deja al dino sentado: cura salud por segundo (solo con
-hambre y sed en cero), regenera stamina más rápido y consume menos hambre y
-sed; al moverse se levanta solo. El HUD muestra todo (con el dino muerto, la
-pista de interacción se oculta). Mundo de celdas con terreno y día/noche. Sin
-combate, sin red.
+Este paso (M7b) une lo anterior con un servidor autoritativo: el juego de un
+jugador sin `?server=` se comporta igual que siempre (la especie se elige en
+`data/entity.json`, stats según el growth, Shift corre, E bebe/come, C se
+sienta, hambre y sed, muerte, día/noche, mundo de celdas) y, con dos pestañas
+en `?server=ws://127.0.0.1:8081`, cada una ve al dino del otro moverse,
+crecer, sentarse y comer, con el día y la noche sincronizados. El servidor es
+la autoridad: los clientes envían intención y dibujan los snapshots tal cual
+(sin predicción ni interpolación todavía). Sin combate.
 
 ## Correr
 
+- `npm ci` → instala `ws` (una vez; `npm test` y `npm run server` lo
+  requieren).
 - `npm run dev` → abrir http://127.0.0.1:8080 (WASD o flechas para moverse,
   Shift para correr, E para beber/comer, C para sentarse y levantarse). No
-  funciona abriendo `index.html`
-  con `file://` (módulos ES + fetch) y está bien así. El audio arranca con el
-  primer click.
-- `npm test` → tests con `node:test`, sin instalar nada.
+  funciona abriendo `index.html` con `file://` (módulos ES + fetch) y está
+  bien así. El audio arranca con el primer click.
+- `npm run server` → servidor WebSocket del host de juego en
+  `ws://127.0.0.1:8081` (`data/net.json`; `HOST` y `PORT` sobreescriben). Con
+  `npm run dev` y el servidor corriendo, abrir
+  http://127.0.0.1:8080/?server=ws://127.0.0.1:8081 en dos pestañas: cada una
+  ve al dino de la otra. El overlay muestra modo, conexión, RTT (ping/por
+  segundo), jugadores, KB/s recibidos y bytes por snapshot; si el servidor se
+  cae, el overlay avisa y no hay errores.
+- `npm test` → tests con `node:test` (requiere `npm ci` previo).
+- `node tools/headless-run.mjs` → verificación headless (dos jugadores,
+  aserciones y determinismo).
 
 ## Estructura
 
@@ -33,24 +38,34 @@ combate, sin red.
   growth inicial), `species.json` (fichas por especie: dieta, etapas,
   maduración, stats por growth, tasas de metabolismo, color), `curves.json`
   (tablas de curvas nombradas), `metabolism.json` (multiplicadores por
-  actividad, daño por hambre/sed, stamina), `foods.json` (tipos de comida:
-  dietas, unidades, hambre por unidad, consumo, reaparición, radio, color),
-  `world.json` (interacción: beber, quieto o no; puntos de agua y nodos de
-  comida), `audio.json`, `sim.json`, `render.json`, `atlas.json` y sus
-  esquemas en `data/schema/`. Cero constantes de juego en el código: los
-  números son marcadores a calibrar y viven acá (los defaults de cada campo
-  viven en su esquema).
+  actividad, daño por hambre/sed, stamina, sentado), `foods.json` (tipos de
+  comida), `world.json` (interacción, puntos de agua y nodos de comida),
+  `audio.json`, `sim.json`, `net.json` (host, puerto, snapshotHz,
+  maxPlayers, límites de mensajes y bytes, joinTimeoutSec,
+  rateViolationLimit), `render.json`, `atlas.json` y sus esquemas en
+  `data/schema/`. Cero constantes de juego en el código: los números son
+  marcadores a calibrar y viven acá (los defaults de cada campo viven en su
+  esquema).
 - `packages/core` — ECS, RNG, validador de JSON Schema (subconjunto) y
   `ConfigStore`. No importa nada.
-- `packages/sim` — loop de paso fijo, curvas/stats por growth, interacción
-  (beber/comer), movimiento, metabolismo y crecimiento: headless y
-  determinista. Depende solo de `core`.
-- `packages/client` — input, renderers, escena, HUD del dino, audio
-  posicional, config en caliente y orquestación. Va sobre `sim` y `core`.
+- `packages/sim` — loop de paso fijo, curvas/stats por growth, interacción,
+  movimiento, metabolismo y crecimiento: headless y determinista; más el host
+  de juego con N jugadores, snapshots/applySnapshot, hash de config
+  (FNV-1a) y reglas semánticas. Depende solo de `core`.
+- `packages/net` — protocolo v0 (mensajes JSON de cliente↔servidor): puro,
+  sin DOM ni sockets; parsea y valida y nunca lanza por datos malos.
+- `packages/server` — servidor WebSocket (Node + `ws`) que ejecuta el host:
+  sesiones (join → welcome con configHash), acuse de entradas por jugador en
+  cada snapshot, difusión a `snapshotHz` y robustez (tamaños, tasas,
+  bufferedAmount, timeouts, cierre limpio).
+- `packages/client` — input, renderers, escena (TODOS los dinos), HUD del
+  jugador local, audio posicional, config en caliente, `GameView` (local o
+  remota) y `net-client`. Va sobre `sim`, `net` y `core`.
 - `tools/dev-server.mjs` — servidor estático + SSE, solo `node:http` y
   `node:fs`, únicamente en 127.0.0.1.
 
-Regla de dependencias: `client → sim → core → nada`.
+Regla de dependencias: `client → sim → core → nada`, `client → net`, y solo
+`packages/server` importa `ws`.
 
 ## Recarga en caliente (SSE)
 
@@ -69,18 +84,21 @@ Regla de dependencias: `client → sim → core → nada`.
 - Cambios en archivos `.js`, `.css`, `.html` o en `data/schema/*.schema.json`
   requieren refrescar la página a mano.
 
-## Cero dependencias
+## Dependencias
 
-`package.json` no declara `dependencies` ni `devDependencies`; no existe
-`node_modules` ni lockfile. En un paso futuro se agregará `ws` para el
-multiplayer (única dependencia prevista, con su ADR).
+`package.json` declara UNA dependencia: `ws` con versión exacta (8.23.1) en
+`dependencies`; nada en `devDependencies`. `package-lock.json` está commiteado
+y `npm ci` es el primer paso de cualquier verificación. Ver ADR 002.
 
 ## Comandos de verificación
 
-- `npm test` — tests del validador, `ConfigStore`, curvas y stats por growth,
-  etapas, crecimiento determinista, stamina, hambre/sed y muerte, reglas
-  semánticas (con archivo y ruta), registry estable de especies, movimiento,
-  loop de paso fijo, fórmulas de audio, config en caliente, ids del HTML y
-  dev-server (403 ante `../`).
-- `grep -rn "document\|window\|AudioContext\|performance.now\|Date.now\|Math.random" packages/core packages/sim`
-  — no debe devolver nada (core y sim sin DOM, sin relojes ni azar del entorno).
+- `npm ci && npm test` — tests del validador, `ConfigStore`, curvas y stats
+  por growth, etapas, crecimiento determinista, stamina, hambre/sed y muerte,
+  reglas semánticas (con archivo y ruta), registry estable de especies,
+  movimiento, loop de paso fijo, fórmulas de audio, config en caliente, ids
+  del HTML, dev-server (403 ante `../`), protocolo v0, servidor (integración
+  con `ws` sobre 127.0.0.1), robustez y tasa, invariante de máximos,
+  configHash y GameView.
+- `grep -rn "document\|window\|AudioContext\|performance.now\|Date.now\|Math.random" packages/core packages/sim packages/net`
+  — no debe devolver nada (core, sim y net sin DOM, sin relojes ni azar del
+  entorno; los relojes reales viven en `packages/server` y en el cliente).

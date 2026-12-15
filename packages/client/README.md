@@ -5,7 +5,7 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
 
 ## Módulos
 
-- `config-runtime.js` → carga y valida los trece archivos de `data/` con un
+- `config-runtime.js` → carga y valida los catorce archivos de `data/` con un
   `ConfigStore` por archivo (lectura por fetch inyectada) usando el pipeline
   de `sim/src/config-load.js` (parseo, esquema con defaults, reglas
   semánticas del juego contra la config vigente, desempaquetado) y los
@@ -31,8 +31,9 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   `shaders.js`, `listeners.js` → andamiaje de render.
 - `scene.js` → arma los batches: el terreno se dibuja como celdas de su color
   (`terrain.json`) con culling por cámara y viewport (solo las visibles; el
-  lote se reconstruye cada frame, sin caché), antes del resto; el dino se
-  dibuja con el `sizeM` y el color de su especie según el growth (continuo,
+  lote se reconstruye cada frame, sin caché), antes del resto; los dinos (TODOS
+  los del mundo, también los remotos) se
+  dibujan con el `sizeM` y el color de su especie según su growth (continuo,
   leídos de `species.json`; sin especie cargada no se dibuja, sin fallback
   escondido; sentado, con la escala vertical `sittingScale` de `render.json`
   —sin default en código— y sin config de render no se dibuja),
@@ -56,20 +57,38 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   cubre el test de ids.
 - `audio-math.js` / `audio-bus.js` → fórmulas puras de atenuación y paneo, y
   el bus de audio posicional (ver README previo para detalles).
-- `game.js` → cableado del juego: un host de sim (`createGameHost`) con UN
-  jugador local dentro —input → `setInput` → `advance`—, spawn con la especie
-  y el growth inicial de `entity.json` (el hot reload de `entity.species`
-  reaparece el dino de pie, conservando el id de entidad) y la salida
-  (escena, HUD, audio y overlay). El host posee el mundo, los nodos de
-  comida, el reloj y la grilla: acá no vive estado de juego. `boot.js` lo
-  arranca con
-  la config en caliente y los eventos del navegador (devuelve la sesión);
-  `frame-loop.js` lee la intención (el evento `sitToggle` se marca sticky y
-  cada paso del loop fijo lo consume una vez), avanza el loop fijo, dibuja y
-  pinta el HUD con la pista.
+- `game-view.js` → `GameView`: la ÚNICA puerta de estado para escena, HUD,
+  audio y overlay. Dos implementaciones: **local** (un host `createGameHost`
+  en proceso con un jugador: `pushInput` → `advanceFrame`) y **remota**
+  (`?server=`: mundo espejo por `applySnapshot` con `posPrev = pos` tras cada
+  snapshot, input enviado a `tickHz` con `seq` creciente; SIN predicción ni
+  interpolación: se dibuja el último snapshot tal cual, con los saltos de
+  `snapshotHz` y el retraso de red). Expone `getWorld`, `getLocalEntity`,
+  `getLocalPos`, `getFoodNodes`, `getTimeOfDay`, `getDaylight`,
+  `getPlayerGrowth`, `getGrid`, `getNetStats` (modo, conexión, RTT del
+  ping/pong, jugadores, KB/s, bytes por snapshot, `hashMismatch`) y `spawn`
+  (solo local). Los máximos NO se replican: el HUD los calcula del growth
+  actual con las configs, iguales en ambos modos.
+- `net-client.js` → WebSocket NATIVO del navegador (no el paquete `ws`)
+  contra `?server=ws://host:puerto`: valida cada mensaje con
+  `packages/net`, manda un ping por segundo (el RTT sale del pong), acumula
+  los KB/s de la última ventana de 1 s y los bytes del último snapshot. La
+  pérdida de conexión avisa por el overlay y nunca lanza errores.
+- `game.js` → cableado del juego sobre la vista (local o remota) y la salida
+  (escena, HUD, audio y overlay): acá no vive estado de juego. El spawn del
+  hot reload de `entity.species` reaparece el dino de pie, conservando el id
+  de entidad (solo modo local). `boot.js` lo arranca con la config en
+  caliente y los eventos del navegador (con `?server=ws://...` crea la vista
+  remota; devuelve la sesión); `frame-loop.js` lee la intención (el evento
+  `sitToggle` se marca sticky y cada paso del loop fijo lo consume una vez),
+  avanza la vista, dibuja y pinta el HUD con la pista.
 - `debug-overlay.js`, `main.js` → orquestación y overlay de debug (ms de
   frame y de sim, FPS, errores de config, renderer, sprites, draws, celdas de
-  terreno dibujadas por frame y timeOfDay con 3 decimales): el dino respawnea solo si
+  terreno dibujadas por frame, timeOfDay con 3 decimales y las estadísticas
+  de red: modo local/remoto, estado de conexión, RTT del ping/pong,
+  jugadores, KB/s recibidos de la última ventana de 1 s, bytes del último
+  snapshot y aviso si el `configHash` del servidor difiere del propio):
+  el dino respawnea solo si
   cambia `entity.species` en caliente (de pie, con la nueva especie y sin
   marca de sentado pendiente); el resto de los cambios de `data/` se
   aplican sin refrescar ni reiniciar el dino (los sistemas conservan las
@@ -86,7 +105,8 @@ La interfaz `Renderer`, la interfaz del `AudioBus`, las fórmulas de
 - No define reglas de juego ni números de juego (viven en `data/`); los
   colores por barra y el gutter del atlas procedural son presentación del
   generador (el umbral de tinte del HUD vive en `render.json`).
-- No hay red, ni mundo, ni combate todavía.
+- El modo remoto no predice ni interpola (pendiente) y no respawnea el dino
+  local (lo decide el servidor); no hay combate ni minimapa.
 - No reacciona a cambios en `.js`, `.css`, `.html` ni en `data/schema/`: eso
   requiere refrescar la página a mano.
 - No ordena por profundidad: el orden de dibujo es el orden de las llamadas.

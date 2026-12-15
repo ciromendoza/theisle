@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "net.json — red y servidor",
+  "description": "Parámetros del servidor WebSocket y del protocolo v0. Los límites semánticos (positivos, rangos y contra sim.json) viven en net-rules.js; acá solo tipos y defaults.",
+  "type": "object",
+  "required": ["version"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Versión del formato de este archivo."
+    },
+    "host": {
+      "type": "string",
+      "default": "127.0.0.1",
+      "description": "Interfaz de escucha del servidor (env HOST la sobreescribe)."
+    },
+    "port": {
+      "type": "integer",
+      "default": 8081,
+      "description": "Puerto TCP del servidor (env PORT lo sobreescribe)."
+    },
+    "snapshotHz": {
+      "type": "integer",
+      "default": 10,
+      "description": "Difusión de snapshots por segundo (regla: > 0 y <= tickHz de sim.json)."
+    },
+    "maxPlayers": {
+      "type": "integer",
+      "default": 16,
+      "description": "Capacidad del host (regla: entero entre 1 y 64, el tope del mundo de core)."
+    },
+    "maxInputsPerSec": {
+      "type": "number",
+      "default": 60,
+      "description": "Mensajes C->S admitidos por ventana de 1 s por conexión (regla: positivo)."
+    },
+    "maxMessageBytes": {
+      "type": "integer",
+      "default": 1024,
+      "description": "Tamaño máximo por mensaje en bytes UTF-8 (regla: positivo)."
+    },
+    "maxBufferedBytes": {
+      "type": "integer",
+      "default": 65536,
+      "description": "Si ws.bufferedAmount de un cliente supera esto, se saltea su envío (regla: positivo)."
+    },
+    "joinTimeoutSec": {
+      "type": "number",
+      "default": 10,
+      "description": "Segundos para enviar join antes de cerrar la conexión (regla: positivo)."
+    },
+    "rateViolationLimit": {
+      "type": "integer",
+      "default": 2,
+      "description": "Ventanas de 1 s consecutivas con exceso antes de cerrar la conexión (regla: positivo)."
+    }
+  }
+}

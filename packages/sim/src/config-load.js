@@ -14,16 +14,16 @@ import { checkGameConfig } from './config-rules.js';
 /** @typedef {import('./curves.js').GameConfigs} GameConfigs */
 /** @typedef {import('../../core/src/types.js').SchemaError} SchemaError */
 
-/** Archivos de data/ que administra la carga, en orden. */
+/** Archivos de data/ que administra la carga, en orden (net va después de sim: sus reglas leen tickHz). */
 export const CONFIG_FILES = [
   'sim', 'entity', 'species', 'curves', 'metabolism', 'foods', 'world',
-  'terrain', 'map', 'daynight', 'audio', 'render', 'atlas',
+  'terrain', 'map', 'daynight', 'audio', 'render', 'atlas', 'net',
 ];
 
 /** Archivos cuyo contenido alimenta las reglas semánticas del juego. */
 export const GAME_CONFIG_FILES = [
   'entity', 'species', 'curves', 'metabolism', 'foods', 'world', 'terrain',
-  'map', 'daynight', 'sim', 'render',
+  'map', 'daynight', 'sim', 'render', 'net',
 ];
 
 /**
@@ -48,6 +48,7 @@ export function gameConfigsFrom(rawOf) {
     daynight: rawOf('daynight'),
     sim: rawOf('sim'),
     render: rawOf('render'),
+    net: rawOf('net'),
   };
 }
 

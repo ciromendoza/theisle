@@ -37,14 +37,17 @@ function stubRenderer() {
  */
 function sceneWith(daylight) {
   const world = createWorld({ capacity: 2 });
-  return createScene({
-    world,
-    playerEntity: 0,
-    getPlayerGrowth: () => 0,
-    getGameConfigs: () => /** @type {any} */ ({}),
+  const view = {
+    getWorld: () => world,
+    getLocalEntity: () => 0,
+    getLocalPos: () => ({ xM: 0, yM: 0 }),
     getFoodNodes: () => createFoodNodes(),
     getGrid: () => null,
     getDaylight: () => daylight,
+  };
+  return createScene({
+    view: /** @type {any} */ (view),
+    getGameConfigs: () => /** @type {any} */ ({}),
     getRenderConfig: () => /** @type {any} */ ({
       pixelsPerMeter: 32,
       backgroundColor: '#000000',

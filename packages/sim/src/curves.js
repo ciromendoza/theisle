@@ -109,6 +109,20 @@
  * @property {DayNightConfig} [daynight]
  * @property {{ sittingScale?: number }} [render]
  * @property {import('../../core/src/types.js').SimConfig} [sim]
+ * @property {NetConfig} [net]
+ */
+
+/**
+ * @typedef {Object} NetConfig
+ * @property {string} host Interfaz de escucha (env HOST la sobreescribe).
+ * @property {number} port Puerto TCP (env PORT lo sobreescribe).
+ * @property {number} snapshotHz Difusión de snapshots por segundo.
+ * @property {number} maxPlayers Capacidad del host (1..64).
+ * @property {number} maxInputsPerSec Mensajes C->S por ventana de 1 s.
+ * @property {number} maxMessageBytes Tamaño máximo por mensaje (bytes UTF-8).
+ * @property {number} maxBufferedBytes Tope de bufferedAmount por cliente.
+ * @property {number} joinTimeoutSec Segundos para enviar join.
+ * @property {number} rateViolationLimit Ventanas consecutivas con exceso antes de cerrar.
  */
 
 /**

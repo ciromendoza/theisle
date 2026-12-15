@@ -215,3 +215,55 @@ test('rechaza la dieta de la especie del jugador fuera del enum', () => {
   cfg.species.carnivoro_a.diet = 'omnivoro';
   assertReject(checkGameConfig(cfg), 'species.json', 'carnivoro_a.diet');
 });
+
+/** Config con net.json completo y válido. */
+function validWithNet() {
+  const cfg = valid();
+  cfg.sim = { tickHz: 20, maxStepsPerFrame: 5 };
+  cfg.net = {
+    host: '127.0.0.1', port: 8081, snapshotHz: 10, maxPlayers: 16,
+    maxInputsPerSec: 60, maxMessageBytes: 1024, maxBufferedBytes: 65536,
+    joinTimeoutSec: 10, rateViolationLimit: 2,
+  };
+  return cfg;
+}
+
+test('net.json válido pasa y sus campos ausentes se toleran', () => {
+  assert.strictEqual(checkGameConfig(validWithNet()).ok, true);
+  const cfg = valid();
+  cfg.sim = { tickHz: 20 };
+  cfg.net = { version: 1 };
+  assert.strictEqual(checkGameConfig(cfg).ok, true, 'parcial sin defaults materializados');
+});
+
+test('rechaza snapshotHz sin valor positivo o por encima del tickHz de sim.json', () => {
+  const c1 = validWithNet();
+  c1.net.snapshotHz = 25;
+  assertReject(checkGameConfig(c1), 'net.json', 'snapshotHz');
+  const c2 = validWithNet();
+  c2.net.snapshotHz = 0;
+  assertReject(checkGameConfig(c2), 'net.json', 'snapshotHz');
+});
+
+test('rechaza maxPlayers fuera de 1..64 (el tope del mundo de core)', () => {
+  const c1 = validWithNet();
+  c1.net.maxPlayers = 65;
+  assertReject(checkGameConfig(c1), 'net.json', 'maxPlayers');
+  const c2 = validWithNet();
+  c2.net.maxPlayers = 0;
+  assertReject(checkGameConfig(c2), 'net.json', 'maxPlayers');
+  const c3 = validWithNet();
+  c3.net.maxPlayers = 2.5;
+  assertReject(checkGameConfig(c3), 'net.json', 'maxPlayers');
+});
+
+test('rechaza los valores no positivos de net.json', () => {
+  for (const key of ['maxInputsPerSec', 'maxMessageBytes', 'maxBufferedBytes', 'joinTimeoutSec', 'rateViolationLimit']) {
+    const cfg = validWithNet();
+    cfg.net[key] = 0;
+    assertReject(checkGameConfig(cfg), 'net.json', key);
+    const cfg2 = validWithNet();
+    cfg2.net[key] = -1;
+    assertReject(checkGameConfig(cfg2), 'net.json', key);
+  }
+});

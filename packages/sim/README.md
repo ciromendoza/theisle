@@ -12,7 +12,7 @@ acá solo hay mecanismo.
   así una recarga en caliente surte efecto. El tiempo entra siempre como
   parámetro: este paquete no mide tiempos por su cuenta.
 - `createGameHost({ getGameConfigs, capacity })` → host headless con N
-  jugadores: `addPlayer(id, { species? })` (devuelve el id de entidad; especie
+  jugadores (`capacity` por defecto `net.maxPlayers` de `data/net.json`): `addPlayer(id, { species? })` (devuelve el id de entidad; especie
   por defecto la de `entity.json`, spawn la de `world.json`; al reutilizar una
   entidad liberada resetea TODOS sus componentes: nada de hambre, sed,
   sentado ni latch heredados), `removePlayer(id)`, `setInput(id, intent)`
@@ -40,6 +40,12 @@ acá solo hay mecanismo.
   (salud, stamina, hambre, sed) se derivan de la config y la etapa, así que
   un cliente necesita las mismas configs que el host. Sin binario ni delta:
   **pendiente**.
+- `configHash(configs)` / `canonicalJson(value)` / `fnv1a32(text)` /
+  `fnv1a32OfBytes(bytes)` → hash de configuración (FNV-1a de 32 bits sobre el
+  JSON canónico con claves ordenadas, en hex de 8 caracteres): el servidor lo
+  manda en `welcome` y el cliente compara contra el propio; si difieren, los
+  datos de `data/` no coinciden y el overlay avisa sin bloquear. Puro y
+  estable ante el orden de claves.
 - `loadGameConfigs({ readFile })` + `CONFIG_FILES`, `GAME_CONFIG_FILES`,
   `gameConfigsFrom`, `parseConfigText`, `checkConfigFile` → carga de config
   sin navegador: lista de archivos, parseo, esquema (con los defaults del
@@ -138,7 +144,11 @@ acá solo hay mecanismo.
   entre 0 y 1, name no vacío y color #rrggbb, y las de sentado
   (`sit-rules.js`): `sitting.healFractionPerSec` y
   `sitting.staminaRegenPerSec` >= 0, multiplicadores de la actividad `sit` >
-  0 y `render.json -> sittingScale` en (0, 1]. Cada error trae
+  0 y `render.json -> sittingScale` en (0, 1], y las de red
+  (`net-rules.js`): `snapshotHz` > 0 y <= `tickHz` de `sim.json`,
+  `maxPlayers` entero en 1..64 (el tope del mundo de core) y positivos en
+  `maxInputsPerSec`, `maxMessageBytes`, `maxBufferedBytes`,
+  `joinTimeoutSec` y `rateViolationLimit`. Cada error trae
   `file`, `path` y `message`.
 - `createSpeciesRegistry()` → `{ idOf(name), nameOf(id) }`: ids estables por
   nombre; solo agrega, nunca reordena ni reutiliza.

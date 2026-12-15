@@ -4,15 +4,16 @@
  * cámara sigue al jugador (posición interpolada entre posPrev y pos con el alfa
  * del loop fijo), el terreno se dibuja como celdas de su color (solo las
  * visibles según la cámara y el viewport; el lote se reconstruye cada frame,
- * sin caché) antes del resto, el dino se dibuja con el sizeM y el color de su
- * especie según el growth (continuo, leídos de `species.json`; sin especie
- * cargada no se dibuja, sin fallback escondido), los puntos de agua y los
+ * sin caché) antes del resto, los dinos se dibujan con el sizeM y el color de
+ * su especie según su growth (continuo, leídos de `species.json`; sin especie
+ * cargada no se dibuja, sin fallback escondido) y escala vertical
+ * `sittingScale` cuando están sentados, los puntos de agua y los
  * nodos de comida son círculos con su color de datos (los agotados, atenuados
  * con depletedNodeAlpha de `render.json`), más el beacon como círculo y el
  * sprite de prueba. Por último, si el tinte de día/noche tiene alpha > 0, un
  * rect que cubre el viewport lo tiñe encima de todo (el HUD en DOM no se
- * tiñe). El orden de dibujo es: rects (terreno y dino), círculos, sprites,
- * rect de tinte.
+ * tiñe). El orden de dibujo es: rects (terreno y dinos), círculos, sprites,
+ * rect de tinte. La escena lee SOLO de GameView más las configs de datos.
  */
 
 import { statAt, cellColAt, cellRowAt, componentsOf } from '../../sim/src/index.js';
@@ -32,13 +33,9 @@ import { statAt, cellColAt, cellRowAt, componentsOf } from '../../sim/src/index.
 
 /**
  * @typedef {Object} SceneOptions
- * @property {World} world
- * @property {number} playerEntity
- * @property {() => number} getPlayerGrowth
+ * @property {import('./game-view.js').GameView} view Fuente de estado: mundo,
+ *   entidad local, nodos de comida, luz y grilla.
  * @property {() => GameConfigs} getGameConfigs
- * @property {() => FoodNodes} getFoodNodes
- * @property {() => TerrainGrid | null} getGrid
- * @property {() => { color: string, alpha: number, phaseName: string } | null} getDaylight Tinte de día/noche muestreado (null = sin tinte).
  * @property {() => RenderSettings | null} getRenderConfig Sin config de render, la escena no dibuja.
  * @property {() => AudioConfig} getAudioConfig
  * @property {() => Atlas} getAtlas
@@ -125,15 +122,16 @@ function testSpriteOf({ getRenderConfig, getAtlas }) {
 }
 
 /**
- * Apariencia del dino: sizeM de la especie interpolado por growth y color de
+ * Apariencia de un dino: sizeM de su especie interpolado por growth y color de
  * la especie. Sin especie cargada devuelve null y el dino no se dibuja.
  * @param {() => GameConfigs} getGameConfigs
+ * @param {string} speciesName
  * @param {number} growth
  * @returns {{ sizeM: number, color: string } | null}
  */
-function playerLookOf(getGameConfigs, growth) {
+function dinoLookOf(getGameConfigs, speciesName, growth) {
   const cfgs = getGameConfigs();
-  const sp = cfgs.species && cfgs.entity ? cfgs.species[cfgs.entity.species] : undefined;
+  const sp = cfgs.species ? cfgs.species[speciesName] : undefined;
   if (!sp) return null;
   const curves = cfgs.curves ? cfgs.curves.curves : {};
   return {
@@ -195,36 +193,44 @@ function worldCirclesOf({ getGameConfigs, getFoodNodes }, depletedAlpha) {
 }
 
 /**
- * Posición interpolada del jugador y la cámara que lo sigue.
- * @param {World} world
- * @param {number} playerEntity
+ * Cámara centrada en la posición interpolada del jugador local.
+ * @param {import('./game-view.js').GameView} view
  * @param {number} alpha
  * @param {RenderSettings} rc
  * @returns {{ camera: Camera, xM: number, yM: number }}
  */
-function cameraOf(world, playerEntity, alpha, rc) {
-  const { pos, posPrev } = world.components;
-  const i = playerEntity * 2;
-  const xM = posPrev[i] + (pos[i] - posPrev[i]) * alpha;
-  const yM = posPrev[i + 1] + (pos[i + 1] - posPrev[i + 1]) * alpha;
+function cameraOf(view, alpha, rc) {
+  const { xM, yM } = view.getLocalPos(alpha);
   const camera = { xM, yM, pixelsPerMeter: rc.pixelsPerMeter, backgroundColor: rc.backgroundColor };
   return { camera, xM, yM };
 }
 
 /**
- * Rect del dino: su sizeM de ancho y, sentado, escala vertical sittingScale.
- * @param {World} world
- * @param {number} playerEntity
- * @param {{ sizeM: number, color: string }} look
+ * Rects de TODOS los dinos vivos: sizeM de su especie y, sentados, escala
+ * vertical sittingScale. Posición interpolada entre posPrev y pos.
+ * @param {import('./game-view.js').GameView} view
+ * @param {number} alpha
  * @param {RenderSettings} rc
- * @param {number} xM
- * @param {number} yM
- * @returns {RectItem}
+ * @param {() => GameConfigs} getGameConfigs
+ * @returns {RectItem[]}
  */
-function dinoRectOf(world, playerEntity, look, rc, xM, yM) {
-  const sitting = componentsOf(world).isSitting[playerEntity] === 1;
-  const hM = look.sizeM * (sitting ? rc.sittingScale : 1);
-  return { xM, yM, wM: look.sizeM, hM, color: look.color };
+function dinoRectsOf(view, alpha, rc, getGameConfigs) {
+  const world = view.getWorld();
+  const c = componentsOf(world);
+  const { pos, posPrev } = world.components;
+  /** @type {RectItem[]} */
+  const rects = [];
+  for (let e = 0; e < world.capacity; e += 1) {
+    if (world.alive[e] !== 1 || !c.speciesName[e]) continue;
+    const look = dinoLookOf(getGameConfigs, c.speciesName[e], c.growth[e]);
+    if (!look) continue;
+    const i = e * 2;
+    const xM = posPrev[i] + (pos[i] - posPrev[i]) * alpha;
+    const yM = posPrev[i + 1] + (pos[i + 1] - posPrev[i + 1]) * alpha;
+    const hM = look.sizeM * (c.isSitting[e] === 1 ? rc.sittingScale : 1);
+    rects.push({ xM, yM, wM: look.sizeM, hM, color: look.color });
+  }
+  return rects;
 }
 
 /**
@@ -243,13 +249,12 @@ function drawTint(renderer, camera, light) {
  * @param {SceneOptions} options
  */
 export function createScene({
-  world, playerEntity, getPlayerGrowth, getGameConfigs, getFoodNodes, getGrid, getDaylight,
-  getRenderConfig, getAudioConfig, getAtlas,
+  view, getGameConfigs, getRenderConfig, getAudioConfig, getAtlas,
 }) {
   return {
     /**
      * Dibuja el frame con la interpolación `alpha` y devuelve la posición
-     * interpolada del jugador (para el oyente de audio) y las celdas de
+     * interpolada del jugador local (para el oyente de audio) y las celdas de
      * terreno dibujadas (para el overlay).
      * @param {Renderer} renderer
      * @param {number} alpha
@@ -258,23 +263,22 @@ export function createScene({
     render(renderer, alpha) {
       const rc = getRenderConfig();
       if (!rc) return { xM: 0, yM: 0, cellsDrawn: 0 };
-      const { camera, xM, yM } = cameraOf(world, playerEntity, alpha, rc);
-      const look = playerLookOf(getGameConfigs, getPlayerGrowth());
-      const grid = getGrid();
+      const { camera, xM, yM } = cameraOf(view, alpha, rc);
+      const grid = view.getGrid();
       const rects = grid
         ? terrainRectsOf(grid, visibleCellRange(grid, camera, renderer.getViewport()))
         : [];
       const cellsDrawn = rects.length;
-      if (look) rects.push(dinoRectOf(world, playerEntity, look, rc, xM, yM));
+      rects.push(...dinoRectsOf(view, alpha, rc, getGameConfigs));
       renderer.begin(camera);
       if (rects.length > 0) renderer.drawRects(rects);
       const beacon = getAudioConfig().events.beacon;
       renderer.drawCircles([
-        ...worldCirclesOf({ getGameConfigs, getFoodNodes }, rc.depletedNodeAlpha),
+        ...worldCirclesOf({ getGameConfigs, getFoodNodes: view.getFoodNodes }, rc.depletedNodeAlpha),
         { xM: beacon.posM[0], yM: beacon.posM[1], rM: rc.beaconRadiusM, color: rc.beaconColor },
       ]);
       renderer.drawSprites(testSpriteOf({ getRenderConfig, getAtlas }));
-      drawTint(renderer, camera, getDaylight());
+      drawTint(renderer, camera, view.getDaylight());
       renderer.end();
       return { xM, yM, cellsDrawn };
     },

@@ -210,10 +210,12 @@ function hostApiOf(ctx) {
 
 /**
  * @param {{ getGameConfigs: () => GameConfigs, capacity?: number }} options
+ *   `capacity` por defecto es `net.maxPlayers` (data/net.json).
  * @returns {GameHost}
  */
-export function createGameHost({ getGameConfigs, capacity = 8 }) {
-  const world = createWorld({ capacity });
+export function createGameHost({ getGameConfigs, capacity }) {
+  const cap = capacity === undefined ? getGameConfigs().net.maxPlayers : capacity;
+  const world = createWorld({ capacity: cap });
   const registry = createSpeciesRegistry();
   const foodNodes = createFoodNodes();
   const getGrid = createTerrainState(getGameConfigs);

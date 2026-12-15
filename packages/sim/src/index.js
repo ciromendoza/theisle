@@ -11,6 +11,9 @@ export { createMetabolismSystem } from './metabolism.js';
 export { createGrowthSystem } from './growth.js';
 export { evalCurve, statAt, statsAt, stageOf, nextGrowth } from './curves.js';
 export { checkGameConfig } from './config-rules.js';
+export { checkNetRules } from './net-rules.js';
+export { canonicalJson, fnv1a32, configHash } from './config-hash.js';
+export { fnv1a32OfBytes } from './fnv1a.js';
 export { createFoodNodes, syncFoodNodes, tickFoodNodes } from './food-nodes.js';
 export { nearestInteractable, createInteractSystem } from './interact.js';
 export {

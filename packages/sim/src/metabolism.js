@@ -84,6 +84,10 @@ function rescaleOne(values, maxes, id, target) {
   const prev = maxes[id];
   if (prev > 0 && prev !== target) values[id] = (values[id] / prev) * target;
   maxes[id] = target;
+  // Invariante de máximos: tras reescalar, ningún valor queda por encima del
+  // máximo del growth actual (el reescalado proporcional amplifica cualquier
+  // exceso anterior, p. ej. la cura sentada al tope de un máximo viejo).
+  if (values[id] > target) values[id] = target;
 }
 
 /**

@@ -1,0 +1,13 @@
+{
+  "$schema": "./schema/net.schema.json",
+  "version": 1,
+  "host": "127.0.0.1",
+  "port": 8081,
+  "snapshotHz": 10,
+  "maxPlayers": 16,
+  "maxInputsPerSec": 60,
+  "maxMessageBytes": 1024,
+  "maxBufferedBytes": 65536,
+  "joinTimeoutSec": 10,
+  "rateViolationLimit": 2
+}

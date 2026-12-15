@@ -134,16 +134,12 @@ function main() {
   const first = runOnce();
   printSummary(first);
   const k = first.checks;
-  // El tope de la cura sentada y el reescala proporcional de máximos
-  // (metabolismo) difieren en un tick de crecimiento por redondeo f32
-  // (artefacto preexistente de M5a): se compara al máximo con tolerancia.
-  const nearMax = (/** @type {number} */ v, /** @type {number} */ m) => v >= m * 0.999 && v <= m * 1.001;
   check(k.sawDrinking, 'A bebió del agua en algún paso');
   check(k.aThirst > k.thirstBeforeDrink, `A termina con la sed más alta que antes de beber (${k.aThirst.toFixed(2)} > ${k.thirstBeforeDrink.toFixed(2)})`);
   check(k.bSitting, 'B termina sentado');
-  check(nearMax(k.bHealth, k.bMaxHealth), `B termina con la salud al máximo (${k.bHealth.toFixed(2)}/${k.bMaxHealth.toFixed(2)})`);
+  check(k.bHealth === k.bMaxHealth, `B termina con la salud exactamente al máximo (${k.bHealth.toFixed(2)}/${k.bMaxHealth.toFixed(2)})`);
   check(k.bStamina > k.staminaAtSit, `B regeneró stamina al sentarse (${k.bStamina.toFixed(2)} > ${k.staminaAtSit.toFixed(2)})`);
-  check(nearMax(k.bStamina, k.bMaxStamina), `B termina con la stamina al máximo (${k.bStamina.toFixed(2)}/${k.bMaxStamina.toFixed(2)})`);
+  check(k.bStamina === k.bMaxStamina, `B termina con la stamina exactamente al máximo (${k.bStamina.toFixed(2)}/${k.bMaxStamina.toFixed(2)})`);
   console.log('== corrida 2 (mismas entradas) ==');
   const second = runOnce();
   const same = JSON.stringify(first.snap) === JSON.stringify(second.snap);

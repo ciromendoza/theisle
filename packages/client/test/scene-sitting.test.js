@@ -32,14 +32,19 @@ const SPECIES = /** @type {any} */ ({
  */
 function sceneWith(sittingScale) {
   const world = createWorld({ capacity: 2 });
-  const scene = createScene({
-    world,
-    playerEntity: 0,
-    getPlayerGrowth: () => 0,
-    getGameConfigs: () => /** @type {any} */ ({ entity: { species: 'herb' }, species: { herb: SPECIES }, curves: { curves: {} } }),
+  const entity = world.createEntity();
+  componentsOf(world).speciesName[entity] = 'herb';
+  const view = {
+    getWorld: () => world,
+    getLocalEntity: () => entity,
+    getLocalPos: () => ({ xM: world.components.pos[entity * 2], yM: world.components.pos[entity * 2 + 1] }),
     getFoodNodes: () => createFoodNodes(),
     getGrid: () => null,
     getDaylight: () => null,
+  };
+  const scene = createScene({
+    view: /** @type {any} */ (view),
+    getGameConfigs: () => /** @type {any} */ ({ species: { herb: SPECIES }, curves: { curves: {} } }),
     getRenderConfig: () => /** @type {any} */ ({
       pixelsPerMeter: 32,
       backgroundColor: '#000000',

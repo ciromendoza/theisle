@@ -1,9 +1,11 @@
 // @ts-check
 /**
  * Arranque del cliente: config en caliente (config-runtime), atlas, renderer,
- * juego (game.js), eventos del navegador y ciclo de frames. Si la carga
- * inicial de la config falla, el juego NO arranca y muestra el error con
- * archivo y ruta. Devuelve la sesión (para tests y orquestación).
+ * juego (game.js), eventos del navegador y ciclo de frames. Con ?server= el
+ * juego se conecta a un servidor WebSocket (modo remoto); sin el parámetro,
+ * juego local de un jugador. Si la carga inicial de la config falla, el juego
+ * NO arranca y muestra el error con archivo y ruta. Devuelve la sesión (para
+ * tests y orquestación).
  */
 
 import { createConfigRuntime } from './config-runtime.js';
@@ -30,8 +32,20 @@ function showError(message) {
 }
 
 /**
+ * URL del servidor remoto desde el query string (?server=ws://host:puerto);
+ * vacío = juego local de un jugador. Solo acepta ws:// o wss://.
+ * @param {string} search
+ * @returns {string}
+ */
+export function serverUrlFrom(search) {
+  const value = new URLSearchParams(search).get('server');
+  return value && /^wss?:\/\/\S+$/.test(value) ? value : '';
+}
+
+/**
  * Arranca el juego y devuelve la sesión. Solo lee los ids de index.html
- * (#game, #overlay, HUD) y registra los listeners.
+ * (#game, #overlay, HUD) y registra los listeners. Con ?server=ws://... el
+ * juego es remoto (mundo espejo por snapshots del servidor).
  * @returns {Promise<Session | undefined>}
  */
 export async function boot() {
@@ -49,8 +63,9 @@ export async function boot() {
     return undefined;
   }
   const atlas = createProceduralAtlas(runtime.get('atlas'));
+  const serverUrl = serverUrlFrom(typeof location !== 'undefined' ? location.search : '');
   /** @type {Session} */
-  const session = { canvas, bundle: createRendererBundle(runtime, atlas, canvas), atlas, game: setupGame(runtime, overlayRoot, atlas) };
+  const session = { canvas, bundle: createRendererBundle(runtime, atlas, canvas), atlas, game: setupGame(runtime, overlayRoot, atlas, serverUrl) };
   assertRenderer(session.bundle.renderer);
   wireFirstGesture(session.game);
   runtime.onChange('audio', '', () => session.game.audio.refresh());

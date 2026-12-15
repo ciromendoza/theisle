@@ -1,0 +1,50 @@
+# packages/server — servidor WebSocket del host
+
+Ejecuta el host de juego (`createGameHost`) para N jugadores sobre WebSocket
+(paquete `ws`, `perMessageDeflate: false`). Node puro: SÍ usa relojes reales
+(`performance.now` en main.js; el `clock` es inyectable para tests).
+
+## Arranque
+
+```bash
+npm ci          # una vez (instala ws)
+npm run server  # ws://127.0.0.1:8081 (data/net.json; env HOST/PORT sobreescriben)
+```
+
+Carga `data/` con el cargador de sim (fs) y corre `tick()` a `sim.tickHz`. El
+buque del bucle: `host.advance(elapsed)` con el tiempo real; el loop de paso
+fijo del host limita cada iteración a `maxStepsPerFrame` pasos — si el proceso
+se bloquea, **el tiempo excedente se descarta** (sin ráfaga al reanudar). Los
+snapshots se difunden a `net.snapshotHz`, serializando una vez por envío.
+
+## Sesiones
+
+- Conectar no crea jugador: hay `joinTimeoutSec` segundos para enviar
+  `{"t":"join"}` (con `species` opcional validado contra species.json). Antes
+  del join, todo mensaje se ignora.
+- Lleno (`maxPlayers`) → `{"t":"error"}` y cierre. El join devuelve
+  `{"t":"welcome"}` con `playerId`, `configHash` (FNV-1a de las configs),
+  `tickHz` y `snapshotHz`.
+- Cada `{"t":"input"}` mueve a ESE jugador; la seq del último input procesado
+  se acusa en `lastSeqs` dentro de cada snapshot (por jugador, sin mezclar).
+- `{"t":"ping"}` → `{"t":"pong"}` con el mismo `n` (el cliente mide el RTT).
+
+## Robustez (números en data/net.json)
+
+| Regla | Comportamiento |
+|-------|----------------|
+| `maxMessageBytes` | mensajes más grandes o inválidos se ignoran sin caer |
+| `maxInputsPerSec` | ventana de 1 s; los excedentes se descartan (los ping cuentan) |
+| `rateViolationLimit` | ventanas consecutivas con exceso antes de cerrar |
+| `maxBufferedBytes` | si `ws.bufferedAmount` lo supera, se saltea el envío de ese cliente |
+| `joinTimeoutSec` | sin join a tiempo, se cierra la conexión |
+
+JSON malformado, tipos raros o frames binarios nunca tumban el servidor. El
+log (conexiones, joins, desconexiones, cierres, errores) no lleva contenido de
+mensajes. Cierre limpio con SIGINT/SIGTERM.
+
+## Tests
+
+`test/server.test.js` e `test/server-robust.test.js` usan el paquete `ws` como
+cliente sobre `127.0.0.1` con puerto efímero y un reloj inyectado (requiere
+`npm ci` previo).
