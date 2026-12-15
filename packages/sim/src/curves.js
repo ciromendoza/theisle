@@ -93,6 +93,7 @@
  * @property {number} hungerDamagePerSec
  * @property {number} thirstDamagePerSec
  * @property {{ runDrainPerSec: number, regenPerSecRest: number, regenPerSecWalk: number, runResumeRatio: number }} stamina
+ * @property {{ healFractionPerSec: number, staminaRegenPerSec: number, healRequiresFed: boolean }} [sitting]
  */
 
 /**
@@ -106,6 +107,7 @@
  * @property {Record<string, TerrainType>} [terrain]
  * @property {MapConfig} [map]
  * @property {DayNightConfig} [daynight]
+ * @property {{ sittingScale?: number }} [render]
  * @property {import('../../core/src/types.js').SimConfig} [sim]
  */
 

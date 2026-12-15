@@ -17,6 +17,7 @@
  * @property {HTMLElement} thirst
  * @property {HTMLElement} growth
  * @property {HTMLElement} stage
+ * @property {HTMLElement} species
  * @property {HTMLElement} clock
  * @property {HTMLElement} hint
  * @property {HTMLElement} status
@@ -35,6 +36,8 @@
  * @property {number} growth
  * @property {string} stage
  * @property {boolean} isDead
+ * @property {boolean} isSitting
+ * @property {string} species Nombre de la especie del jugador.
  * @property {string} clock Hora del mundo ya formateada ("HH:MM").
  * @property {string} phaseName Nombre de la fase del día.
  */
@@ -54,6 +57,7 @@ export function createHud(doc = document) {
     thirst: doc.getElementById('hud-thirst'),
     growth: doc.getElementById('hud-growth'),
     stage: doc.getElementById('hud-stage'),
+    species: doc.getElementById('hud-species'),
     clock: doc.getElementById('hud-clock'),
     hint: doc.getElementById('hud-hint'),
     status: doc.getElementById('hud-status'),
@@ -79,9 +83,10 @@ export function drawHud(hud, player, lowRatio, hint) {
   setBar(hud.thirst, player.thirst, player.maxThirst, lowRatio);
   hud.growth.textContent = `${Math.round(player.growth * 100)}%`;
   hud.stage.textContent = player.stage;
+  hud.species.textContent = player.species;
   hud.clock.textContent = player.clock ? `${player.clock} · ${player.phaseName}` : '';
   hud.hint.textContent = player.isDead ? '' : hint;
-  hud.status.textContent = player.isDead ? 'MUERTO' : '';
+  hud.status.textContent = player.isDead ? 'MUERTO' : player.isSitting ? 'SENTADO' : '';
 }
 
 /**

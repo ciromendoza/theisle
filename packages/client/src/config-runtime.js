@@ -16,7 +16,7 @@ import { checkGameConfig } from '../../sim/src/index.js';
 const FILES = ['sim', 'entity', 'species', 'curves', 'metabolism', 'foods', 'world', 'terrain', 'map', 'daynight', 'audio', 'render', 'atlas'];
 
 /** Archivos cuyo contenido alimenta las reglas semánticas del juego. */
-const GAME_FILES = ['entity', 'species', 'curves', 'metabolism', 'foods', 'world', 'terrain', 'map', 'daynight', 'sim'];
+const GAME_FILES = ['entity', 'species', 'curves', 'metabolism', 'foods', 'world', 'terrain', 'map', 'daynight', 'sim', 'render'];
 
 /** @typedef {import('../../sim/src/curves.js').GameConfigs} GameConfigs */
 
@@ -131,6 +131,7 @@ function gameConfigsOf(state) {
     map: raw('map'),
     daynight: raw('daynight'),
     sim: raw('sim'),
+    render: raw('render'),
   };
 }
 
@@ -168,6 +169,7 @@ async function loadWithRules(state, name) {
     if (name === 'map') candidate.map = parsed;
     if (name === 'daynight') candidate.daynight = parsed;
     if (name === 'sim') candidate.sim = parsed;
+    if (name === 'render') candidate.render = parsed;
     const sem = checkGameConfig(candidate);
     if (!sem.ok) return store.fail(sem.errors.map((e) => ({ file: e.file, path: e.path, message: e.message })));
   }

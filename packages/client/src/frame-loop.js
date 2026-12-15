@@ -8,7 +8,7 @@
  * parámetro (requestAnimationFrame).
  */
 
-import { componentsOf, stageOf, nearestInteractable, formatClock, timeOfDayToClock } from '../../sim/src/index.js';
+import { componentsOf, stageOf, nearestInteractable, formatClock, timeOfDayToClock, markSitToggle } from '../../sim/src/index.js';
 import { drawHud } from './hud.js';
 
 /** @typedef {import('./game.js').Game} Game */
@@ -35,6 +35,8 @@ function hudStateOf(game) {
     growth: c.growth[player],
     stage: sp ? stageOf(sp.stages, c.growth[player]) : '',
     isDead: c.isDead[player] === 1,
+    isSitting: c.isSitting[player] === 1,
+    species: c.speciesName[player] ?? '',
     clock: dn && typeof dn.hourAtZero === 'number'
       ? formatClock(timeOfDayToClock(game.dayClock.timeOfDay, dn.hourAtZero))
       : '',
@@ -80,6 +82,7 @@ export function startFrameLoop(session) {
     c.intent[player * 2 + 1] = intent.y;
     c.intentRun[player] = intent.run ? 1 : 0;
     c.intentInteract[player] = intent.interact ? 1 : 0;
+    if (intent.sitToggle) markSitToggle(c, player);
     const t0 = performance.now();
     const result = loop.advance(intervalMs / 1000);
     stats.simMs = performance.now() - t0;

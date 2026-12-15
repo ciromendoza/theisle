@@ -17,7 +17,9 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   especies y de comidas desempaquetados). Sin `/__events` el hot reload se
   desactiva en silencio.
 - `input.js` → teclado (WASD y flechas) a intención normalizada + `run`
-  (Shift) para correr + `interact` (E) para beber/comer.
+  (Shift) para correr + `interact` (E) para beber/comer + `sitToggle` (C)
+  para alternar el sentado (evento por pulsación, sin repetir con la tecla
+  mantenida).
 - `renderer.js` → interfaz `Renderer`: `{ begin(camera), drawRects(batch),
   drawCircles(batch), drawSprites(batch), end(), getViewport(), getStats() }`
   + tipos (`SpriteItem`, `RenderStats`, `RenderSettings`, `Atlas`) y
@@ -33,7 +35,8 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   lote se reconstruye cada frame, sin caché), antes del resto; el dino se
   dibuja con el `sizeM` y el color de su especie según el growth (continuo,
   leídos de `species.json`; sin especie cargada no se dibuja, sin fallback
-  escondido), los puntos de agua y los nodos de comida son círculos con su
+  escondido; sentado, con la escala vertical `sittingScale` de `render.json`),
+  los puntos de agua y los nodos de comida son círculos con su
   color de datos (los agotados, con `depletedNodeAlpha` de `render.json`), más
   el beacon como círculo y el sprite de prueba. Por último, si el tinte de
   día/noche (`daynight.json`, muestreado por `sampleLight`) tiene alpha > 0,
@@ -44,23 +47,28 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   el culling puro.
 - `hud.js` → HUD del dino: barras de salud, stamina, hambre y sed (tinte
   cálido por debajo de `hud.lowRatio` de `render.json`, leído en cada frame y
-  por lo tanto caliente), % de growth, etapa, la hora del mundo con la fase
-  del día ("HH:MM · fase" en `#hud-clock`), la pista de interacción
-  ("E: beber" / "E: comer" según el objetivo en rango, oculta con el dino
-  muerto) y el aviso MUERTO. Los ids del DOM viven en `index.html` y los
+  por lo tanto caliente), % de growth, etapa, la especie del jugador
+  (`#hud-species`, desde `entity.json` y `species.json`), la hora del mundo
+  con la fase del día ("HH:MM · fase" en `#hud-clock`), la pista de
+  interacción ("E: beber" / "E: comer" según el objetivo en rango, oculta con
+  el dino muerto), el aviso MUERTO y el aviso SENTADO (`#hud-status`, con
+  MUERTO en prioridad). Los ids del DOM viven en `index.html` y los
   cubre el test de ids.
 - `audio-math.js` / `audio-bus.js` → fórmulas puras de atenuación y paneo, y
   el bus de audio posicional (ver README previo para detalles).
-- `game.js` → cableado del juego: mundo ECS, spawn del dino, sistemas de sim
-  (interacción, movimiento, metabolismo, crecimiento; orden por tick), estado
-  de nodos de comida, escena, HUD, audio y overlay. `boot.js` lo arranca con
+- `game.js` → cableado del juego: mundo ECS, spawn del dino (la especie y el
+  growth inicial de `entity.json`), sistemas de sim (interacción, sentado,
+  movimiento, metabolismo, crecimiento; orden por tick), estado de nodos de
+  comida, escena, HUD, audio y overlay. `boot.js` lo arranca con
   la config en caliente y los eventos del navegador (devuelve la sesión);
-  `frame-loop.js` lee la intención, avanza el loop fijo, dibuja y pinta el
-  HUD con la pista.
+  `frame-loop.js` lee la intención (el evento `sitToggle` se marca sticky y
+  cada paso del loop fijo lo consume una vez), avanza el loop fijo, dibuja y
+  pinta el HUD con la pista.
 - `debug-overlay.js`, `main.js` → orquestación y overlay de debug (ms de
   frame y de sim, FPS, errores de config, renderer, sprites, draws, celdas de
   terreno dibujadas por frame y timeOfDay con 3 decimales): el dino respawnea solo si
-  cambia `entity.species` en caliente; el resto de los cambios de `data/` se
+  cambia `entity.species` en caliente (de pie, con la nueva especie y sin
+  marca de sentado pendiente); el resto de los cambios de `data/` se
   aplican sin refrescar ni reiniciar el dino (los sistemas conservan las
   proporciones al cambiar un máximo; los nodos de comida conservan su estado
   por id y se recortan al `amount` vigente).

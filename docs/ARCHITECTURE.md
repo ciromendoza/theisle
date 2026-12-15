@@ -33,9 +33,9 @@ semánticas (ver «Validación»).
 | Archivo | Qué gobierna |
 |---|---|
 | `entity.json` | Especie del jugador y growth inicial. |
-| `species.json` | Fichas por especie: dieta, etapas, maduración, stats por growth, tasas de metabolismo, color. |
+| `species.json` | Fichas por especie: dieta, etapas, maduración, stats por growth, tasas de metabolismo, color. La especie del jugador se elige en `entity.json`. |
 | `curves.json` | Tablas de curvas nombradas para los stats. |
-| `metabolism.json` | Multiplicadores por actividad, daño por hambre/sed, stamina. |
+| `metabolism.json` | Multiplicadores por actividad (`rest`, `walk`, `run`, `sit`), daño por hambre/sed, stamina y sentado (`sitting`: cura por segundo, regen de stamina y si requiere alimentarse). |
 | `foods.json` | Tipos de comida: dietas, unidades, hambre por unidad, consumo, reaparición, radio y color. |
 | `world.json` | Posición de aparición (`spawn`), interacción (beber, quieto o no), puntos de agua y nodos de comida. |
 | `terrain.json` | Tipos de terreno por carácter: nombre, color, si es caminable y multiplicador de velocidad. |
@@ -43,15 +43,18 @@ semánticas (ver «Validación»).
 | `daynight.json` | Reloj de día/noche: `dayLengthSec`, `startTimeOfDay`, `hourAtZero` y keyframes de tinte `{t, name, color, alpha}`. |
 | `audio.json` | Voces, listener, eventos (fuentes), curva y parámetros de atenuación/paneo. |
 | `sim.json` | Frecuencia de tick y pasos máximos por frame. |
-| `render.json` | Renderer, píxeles por metro, colores de beacon/fondo, devicePixelRatio máximo, instancias por lote, sprite de prueba, umbral del HUD y alfa de nodo agotado. |
+| `render.json` | Renderer, píxeles por metro, colores de beacon/fondo, devicePixelRatio máximo, instancias por lote, sprite de prueba, umbral del HUD, alfa de nodo agotado y escala vertical del dino sentado. |
 | `atlas.json` | Sprites en píxeles; para el atlas procedural: fondo, colores de prueba y gutter. |
 
 ## Orden por tick
 
-`interacción → movimiento → metabolismo → crecimiento`, un tick de `sim.json`
-por paso del loop fijo (`game.js` define el orden; `sim` expone los sistemas).
-El dino muerto no interactúa ni se mueve; beber o come cuenta como `rest`
-para el metabolismo. El movimiento usa la grilla de terreno: colisión de un
+`interacción → sentado → movimiento → metabolismo → crecimiento`, un tick de
+`sim.json` por paso del loop fijo (`game.js` define el orden; `sim` expone
+los sistemas). El sentado (tecla C) se alterna una vez por pulsación (una
+marca que cada paso consume), levanta solo al intentar moverse, cura salud
+por segundo (con hambre y sed en cero) y regenera stamina reemplazando la de
+reposo. El dino muerto no interactúa, no se sienta ni se mueve; beber o come
+cuenta como `rest` para el metabolismo. El movimiento usa la grilla de terreno: colisión de un
 círculo (radio sizeM/2) por ejes separados y velocidad multiplicada por la
 celda bajo el dino; la colisión solo impide entrar (el dino dentro de una
 celda bloqueada puede salir). El reloj de día/noche avanza una vez por paso

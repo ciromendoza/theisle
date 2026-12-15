@@ -15,7 +15,7 @@
  * rect de tinte.
  */
 
-import { statAt, cellColAt, cellRowAt } from '../../sim/src/index.js';
+import { statAt, cellColAt, cellRowAt, componentsOf } from '../../sim/src/index.js';
 
 /** @typedef {import('../../core/src/types.js').World} World */
 /** @typedef {import('../../core/src/types.js').RectItem} RectItem */
@@ -212,6 +212,34 @@ function cameraOf(world, playerEntity, alpha, rc) {
 }
 
 /**
+ * Rect del dino: su sizeM de ancho y, sentado, escala vertical sittingScale.
+ * @param {World} world
+ * @param {number} playerEntity
+ * @param {{ sizeM: number, color: string }} look
+ * @param {RenderSettings} rc
+ * @param {number} xM
+ * @param {number} yM
+ * @returns {RectItem}
+ */
+function dinoRectOf(world, playerEntity, look, rc, xM, yM) {
+  const sitting = componentsOf(world).isSitting[playerEntity] === 1;
+  const hM = look.sizeM * (sitting ? (rc.sittingScale ?? 1) : 1);
+  return { xM, yM, wM: look.sizeM, hM, color: look.color };
+}
+
+/**
+ * Rect de tinte al final del frame, solo con alpha > 0.
+ * @param {Renderer} renderer
+ * @param {Camera} camera
+ * @param {{ color: string, alpha: number, phaseName: string } | null} light
+ */
+function drawTint(renderer, camera, light) {
+  if (!light || light.alpha <= 0) return;
+  const rect = { ...tintRectOf(camera, renderer.getViewport()), color: colorWithAlpha(light.color, light.alpha) };
+  renderer.drawRects([rect]);
+}
+
+/**
  * @param {SceneOptions} options
  */
 export function createScene({
@@ -236,7 +264,7 @@ export function createScene({
         ? terrainRectsOf(grid, visibleCellRange(grid, camera, renderer.getViewport()))
         : [];
       const cellsDrawn = rects.length;
-      if (look) rects.push({ xM, yM, wM: look.sizeM, hM: look.sizeM, color: look.color });
+      if (look) rects.push(dinoRectOf(world, playerEntity, look, rc, xM, yM));
       renderer.begin(camera);
       if (rects.length > 0) renderer.drawRects(rects);
       const beacon = getAudioConfig().events.beacon;
@@ -245,10 +273,7 @@ export function createScene({
         { xM: beacon.posM[0], yM: beacon.posM[1], rM: rc.beaconRadiusM, color: rc.beaconColor },
       ]);
       renderer.drawSprites(testSpriteOf({ getRenderConfig, getAtlas }));
-      const light = getDaylight();
-      if (light && light.alpha > 0) {
-        renderer.drawRects([{ ...tintRectOf(camera, renderer.getViewport()), color: colorWithAlpha(light.color, light.alpha) }]);
-      }
+      drawTint(renderer, camera, getDaylight());
       renderer.end();
       return { xM, yM, cellsDrawn };
     },

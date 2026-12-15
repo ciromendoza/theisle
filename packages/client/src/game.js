@@ -18,6 +18,7 @@ import {
   createSpeciesRegistry,
   createTerrainState,
   createDayClock,
+  createSitSystem,
   sampleLight,
   timeOfDayToClock,
   formatClock,
@@ -153,6 +154,7 @@ export function setupGame(runtime, overlayRoot, atlas) {
     return dn ? sampleLight(dayClock.timeOfDay, dn.keyframes) : null;
   };
   const interact = createInteractSystem(getGameConfigs, foodNodes);
+  const sit = createSitSystem(getGameConfigs);
   const movement = createMovementSystem(getGameConfigs, getGrid);
   const metabolism = createMetabolismSystem(getGameConfigs);
   const growth = createGrowthSystem(getGameConfigs);
@@ -161,6 +163,7 @@ export function setupGame(runtime, overlayRoot, atlas) {
   const loop = createFixedStepLoop({
     step: (dt) => {
       interact(world, dt);
+      sit(world, dt);
       movement(world, dt);
       metabolism(world, dt);
       growth(world, dt);

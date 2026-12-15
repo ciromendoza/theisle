@@ -12,6 +12,7 @@
 
 import { checkMapRules } from './map-rules.js';
 import { checkDayNightRules } from './daynight-rules.js';
+import { checkSitRules } from './sit-rules.js';
 
 /** @typedef {import('./curves.js').SpeciesConfig} SpeciesConfig */
 /** @typedef {import('./curves.js').GameConfigs} GameConfigs */
@@ -70,6 +71,7 @@ export function checkGameConfig(configs) {
   if (configs.world) checkWorld(configs.world, configs.foods, errors);
   checkMapRules(configs, errors);
   checkDayNightRules(configs, errors);
+  checkSitRules(configs, errors);
   return { ok: errors.length === 0, errors };
 }
 

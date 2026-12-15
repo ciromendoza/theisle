@@ -12,6 +12,8 @@
   ],
   "foodNodes": [
     { "id": "fern_1", "food": "fern", "posM": [4, -6] },
+    { "id": "fern_2", "food": "fern", "posM": [7, 5] },
+    { "id": "fern_3", "food": "fern", "posM": [-3, -9] },
     { "id": "carcass_1", "food": "carcass_test", "posM": [-5, 4] },
     { "id": "carcass_2", "food": "carcass_test", "posM": [10, -2] }
   ]

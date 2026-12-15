@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { boot } from '../src/boot.js';
+import { createFakeSource } from './config-fixtures.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
@@ -118,6 +119,7 @@ function bootElements() {
     'hud-thirst': fakeElement('hud-thirst'),
     'hud-growth': fakeElement('hud-growth'),
     'hud-stage': fakeElement('hud-stage'),
+    'hud-species': fakeElement('hud-species'),
     'hud-clock': fakeElement('hud-clock'),
     'hud-hint': fakeElement('hud-hint'),
     'hud-status': fakeElement('hud-status'),
@@ -196,7 +198,7 @@ test('la pista de interacción se calcula en el spawn y el mundo se dibuja en c�
     env.frames[0](performance.now() + 16);
     assert.strictEqual(els['hud-hint'].textContent, 'E: beber', 'el spawn cae dentro del radio de water_a');
     assert.strictEqual(circleBatches.length, 1, 'un batch de círculos por frame');
-    assert.strictEqual(circleBatches[0].length, 6, 'agua (2) + nodos de comida (3) + beacon');
+    assert.strictEqual(circleBatches[0].length, 8, 'agua (2) + nodos de comida (5) + beacon');
     const i = session.game.player * 2;
     session.game.world.components.pos[i] = 100;
     session.game.world.components.pos[i + 1] = 100;
@@ -283,6 +285,64 @@ test('el HUD muestra la hora y la fase del día con data real', async () => {
     env.frames[0](performance.now() + 16);
     assert.strictEqual(els['hud-clock'].textContent, '06:00 · amanecer');
   } finally {
+    env.restore();
+  }
+});
+
+test('el HUD muestra la especie del jugador y SENTADO al sentarse', async () => {
+  const els = bootElements();
+  const env = installGlobals(els);
+  try {
+    const session = await boot();
+    assert.ok(session);
+    const game = session.game;
+    env.frames[0](performance.now() + 16);
+    assert.strictEqual(els['hud-species'].textContent, 'carnivoro_a');
+    assert.strictEqual(els['hud-status'].textContent, '');
+    game.world.components.isSitting[game.player] = 1;
+    env.frames[0](performance.now() + 32);
+    assert.strictEqual(els['hud-status'].textContent, 'SENTADO');
+  } finally {
+    env.restore();
+  }
+});
+
+test('cambiar species en entity.json con el dino sentado lo reinicia de pie, con la nueva especie', async () => {
+  const els = bootElements();
+  const env = installGlobals(els);
+  const g = /** @type {any} */ (globalThis);
+  const savedEventSource = g.EventSource;
+  const savedLocation = g.location;
+  const fakeSource = createFakeSource();
+  g.EventSource = /** @type {any} */ (function () { return fakeSource; });
+  g.location = { hostname: 'localhost' };
+  const baseFetch = g.fetch;
+  let mutateEntity = false;
+  g.fetch = (/** @type {any} */ input) => {
+    const url = String(input);
+    if (mutateEntity && url.includes('entity.json') && !url.includes('schema')) {
+      return Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({ version: 1, species: 'herbivoro_a', startGrowth: 0 }) });
+    }
+    return baseFetch(input);
+  };
+  try {
+    const session = await boot();
+    assert.ok(session);
+    const game = session.game;
+    const c = game.world.components;
+    const p = game.player;
+    assert.strictEqual(c.speciesName[p], 'carnivoro_a', 'arranca con la especie de data/entity.json');
+    c.isSitting[p] = 1;
+    c.intentSitToggle[p] = 1;
+    mutateEntity = true;
+    fakeSource.emit('config-changed', 'entity.json');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.strictEqual(c.isSitting[p], 0, 'de pie al reaparecer');
+    assert.strictEqual(c.intentSitToggle[p], 0, 'sin marca pendiente');
+    assert.strictEqual(c.speciesName[p], 'herbivoro_a', 'con la nueva especie');
+  } finally {
+    g.EventSource = savedEventSource;
+    g.location = savedLocation;
     env.restore();
   }
 });

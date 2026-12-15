@@ -16,7 +16,7 @@
       "type": "object",
       "required": ["hunger", "thirst"],
       "additionalProperties": false,
-      "description": "Multiplicador del drenaje según la actividad (rest, walk, run).",
+      "description": "Multiplicador del drenaje según la actividad (rest, walk, run, sit).",
       "properties": {
         "hunger": {
           "type": "object",
@@ -24,7 +24,8 @@
           "properties": {
             "rest": { "type": "number", "minimum": 0, "default": 1 },
             "walk": { "type": "number", "minimum": 0, "default": 1 },
-            "run": { "type": "number", "minimum": 0, "default": 1 }
+            "run": { "type": "number", "minimum": 0, "default": 1 },
+            "sit": { "type": "number", "minimum": 0, "default": 1 }
           }
         },
         "thirst": {
@@ -33,8 +34,34 @@
           "properties": {
             "rest": { "type": "number", "minimum": 0, "default": 1 },
             "walk": { "type": "number", "minimum": 0, "default": 1 },
-            "run": { "type": "number", "minimum": 0, "default": 1 }
+            "run": { "type": "number", "minimum": 0, "default": 1 },
+            "sit": { "type": "number", "minimum": 0, "default": 1 }
           }
+        }
+      }
+    },
+    "sitting": {
+      "type": "object",
+      "default": {},
+      "additionalProperties": false,
+      "description": "Estado sentado: cura fracción de la salud máxima por segundo y regenera stamina (reemplaza la de reposo). healRequiresFed evita curar con hambre o sed en cero. Los números son marcadores a calibrar.",
+      "properties": {
+        "healFractionPerSec": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "description": "Fracción de la salud máxima curada por segundo sentado (0 = no cura)."
+        },
+        "staminaRegenPerSec": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "description": "Stamina por segundo sentado; REEMPLAZA a la de reposo."
+        },
+        "healRequiresFed": {
+          "type": "boolean",
+          "default": true,
+          "description": "Si es true, no cura con hambre o sed en cero."
         }
       }
     },

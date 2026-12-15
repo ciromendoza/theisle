@@ -2,8 +2,13 @@
   "$schema": "./schema/metabolism.schema.json",
   "version": 1,
   "multipliers": {
-    "hunger": { "rest": 0.6, "walk": 1, "run": 1.8 },
-    "thirst": { "rest": 0.6, "walk": 1, "run": 1.8 }
+    "hunger": { "rest": 0.6, "walk": 1, "run": 1.8, "sit": 0.6 },
+    "thirst": { "rest": 0.6, "walk": 1, "run": 1.8, "sit": 0.6 }
+  },
+  "sitting": {
+    "healFractionPerSec": 0.02,
+    "staminaRegenPerSec": 12,
+    "healRequiresFed": true
   },
   "hungerDamagePerSec": 2,
   "thirstDamagePerSec": 2,

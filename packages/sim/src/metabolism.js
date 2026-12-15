@@ -87,14 +87,15 @@ function rescaleOne(values, maxes, id, target) {
 }
 
 /**
- * Actividad del dino: rest sin intención de movimiento, o mientras bebe o
- * come (isInteracting); run si la intención trae run y puede correr; walk en
- * el resto.
+ * Actividad del dino: sit mientras está sentado (para hambre y sed); rest sin
+ * intención de movimiento, o mientras bebe o come (isInteracting); run si la
+ * intención trae run y puede correr; walk en el resto.
  * @param {DinoComponents} c
  * @param {number} id
- * @returns {'rest' | 'walk' | 'run'}
+ * @returns {'sit' | 'rest' | 'walk' | 'run'}
  */
 function activityOf(c, id) {
+  if (c.isSitting[id] === 1) return 'sit';
   if (c.isInteracting[id] === 1) return 'rest';
   const i = id * 2;
   const moving = c.intent[i] !== 0 || c.intent[i + 1] !== 0;
@@ -107,11 +108,12 @@ function activityOf(c, id) {
  * @param {number} id
  * @param {MetabolismConfig} metabolism
  * @param {number} maxStamina
- * @param {'rest' | 'walk' | 'run'} activity
+ * @param {'sit' | 'rest' | 'walk' | 'run'} activity
  * @param {number} dt
  */
 function applyStamina(c, id, metabolism, maxStamina, activity, dt) {
   const s = metabolism.stamina;
+  if (activity === 'sit') return; // sentado: la regen es sitting.staminaRegenPerSec (en sit.js) y reemplaza a la de reposo
   if (activity === 'run') {
     c.stamina[id] = Math.max(0, c.stamina[id] - s.runDrainPerSec * dt);
     if (c.stamina[id] <= 0) c.canRun[id] = 0;
@@ -127,7 +129,7 @@ function applyStamina(c, id, metabolism, maxStamina, activity, dt) {
  * @param {number} id
  * @param {MetabolismConfig} metabolism
  * @param {{ hunger: number, thirst: number }} drains
- * @param {'rest' | 'walk' | 'run'} activity
+ * @param {'sit' | 'rest' | 'walk' | 'run'} activity
  * @param {number} dt
  */
 function applyHungerThirst(c, id, metabolism, drains, activity, dt) {
@@ -150,6 +152,7 @@ function applyDamage(c, id, metabolism, dt) {
   if (health <= 0) {
     c.health[id] = 0;
     c.isDead[id] = 1;
+    c.isSitting[id] = 0;
     return;
   }
   c.health[id] = health;

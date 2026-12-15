@@ -4,20 +4,25 @@ Survival 2D top-down de dinosaurios con motor propio en JavaScript. Sin
 dependencias: solo Node (módulos nativos) y APIs del navegador, sin bundler ni
 paso de compilación.
 
-Este paso (M3b) es el dino y su supervivencia: un carnivoro_a de
-`data/species.json` con stats según el growth (0 = cría, 1 = adulto; sube con
-el tiempo vivo y en un minuto se ve crecer y cambiar de etapa). Shift corre
-gastando stamina (a cero deja de correr hasta recuperar el porcentaje
-configurado); el hambre y la sed bajan con la actividad, dañan la salud al
-llegar a cero y con la salud en cero el dino muere. Cerca de un punto de agua
-o de un nodo de comida, E (quieto) bebe o come según la dieta de la especie;
-los nodos se agotan y reaparecen. El HUD muestra todo (con el dino muerto, la
-pista de interacción se oculta). Sin combate, sin red, sin mapa.
+Este paso (M5a) es el dino y su supervivencia: la especie se elige en
+`data/entity.json` (carnivoro_a o herbivoro_a, cada una con su dieta —carne o
+fern—), con stats según el growth (0 = cría, 1 = adulto; sube con el tiempo
+vivo y en un minuto se ve crecer y cambiar de etapa). Shift corre gastando
+stamina (a cero deja de correr hasta recuperar el porcentaje configurado); el
+hambre y la sed bajan con la actividad, dañan la salud al llegar a cero y con
+la salud en cero el dino muere. Cerca de un punto de agua o de un nodo de
+comida, E (quieto) bebe o come según la dieta de la especie; los nodos se
+agotan y reaparecen. C deja al dino sentado: cura salud por segundo (solo con
+hambre y sed en cero), regenera stamina más rápido y consume menos hambre y
+sed; al moverse se levanta solo. El HUD muestra todo (con el dino muerto, la
+pista de interacción se oculta). Mundo de celdas con terreno y día/noche. Sin
+combate, sin red.
 
 ## Correr
 
 - `npm run dev` → abrir http://127.0.0.1:8080 (WASD o flechas para moverse,
-  Shift para correr, E para beber/comer). No funciona abriendo `index.html`
+  Shift para correr, E para beber/comer, C para sentarse y levantarse). No
+  funciona abriendo `index.html`
   con `file://` (módulos ES + fetch) y está bien así. El audio arranca con el
   primer click.
 - `npm test` → tests con `node:test`, sin instalar nada.

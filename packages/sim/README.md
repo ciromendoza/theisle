@@ -23,11 +23,22 @@ acá solo hay mecanismo.
   permite un eje cuya posición propuesta no se meta más adentro: puede salir,
   sin teletransportarlo. El dino muerto no se mueve.
 - `createMetabolismSystem(getGameConfig)` → sistema `(world, dt)` de stamina
-  (gasto al correr, regeneración según actividad, bloqueo de carrera con
-  `runResumeRatio`), hambre y sed (drenaje por actividad × multiplicador;
-  beber o comer cuenta como `rest`), daño al llegar a cero y muerte con la
-  salud en cero. Al cambiar un máximo (growth o config en caliente) conserva
-  la proporción del valor. Saltea entidades muertas.
+  (gasto al correr; regeneración según actividad, salvo sentado que la saltea:
+  la regen sentada la aplica el sistema de sentado), hambre y sed (drenaje por
+  actividad × multiplicador —`rest`, `walk`, `run` y `sit`—; beber o comer
+  cuenta como `rest`), daño al llegar a cero y muerte con la salud en cero.
+  Al cambiar un máximo (growth o config en caliente) conserva la proporción
+  del valor. Al morir, limpia el estado sentado y su marca pendiente.
+- `createSitSystem()` → sistema `(world, dt)` del estado sentado (tecla C,
+  alternado por el latch `intentSitToggle`: una pulsación alterna una vez,
+  consumida incluso con el dino muerto —que no se sienta—, y limpiada al
+  reaparecer o cambiar de especie). Sentado, la regeneración de stamina es
+  exactamente `sitting.staminaRegenPerSec` y REEMPLAZA a la de reposo (no se
+  suma); cura salud `sitting.healFractionPerSec` × salud máxima por segundo,
+  solo con hambre y sed en cero (`healRequiresFed`), hasta el máximo; consume
+  menos hambre y sed (multiplicador `sit` de `metabolism.json`); y se levanta
+  solo al intentar moverse (la regen de carrera vuelve a aplicar con
+  `runResumeRatio`). El dino muerto no se sienta.
 - `createGrowthSystem(getGameConfig)` → sistema `(world, dt)`: el crecimiento
   es lineal —growth avanza `dt / timeToAdultSec` hasta 1, con el
   `timeToAdultSec` de la especie vigente—. Saltea entidades muertas.
@@ -63,8 +74,10 @@ acá solo hay mecanismo.
   interacción: con `intentInteract` bebe (`drinkPerSec` hasta el máximo) o
   come (`eatPerSec` hasta lo restante y lo necesario, `hunger += unidades ×
   hungerPerAmount`, sin sobrealimentar) del objetivo más cercano en rango;
-  `requireStill` lo bloquea en movimiento; el dino muerto no interactúa y el
-  objetivo agotado no cuenta. Marca `isInteracting` para el metabolismo.
+  `requireStill` lo bloquea para empezar en movimiento (estar sobre el
+  objetivo es estar quieto, con o sin interacción); el dino muerto no
+  interactúa y el objetivo agotado no cuenta. Marca `isInteracting` para el
+  metabolismo.
 - `evalCurve(points, x)`, `statAt(field, growth, curves)`,
   `statsAt(species, growth, curves)`, `stageOf(stages, growth)`,
   `nextGrowth(growth, dtSeconds, timeToAdultSec)` → curvas por tramos y
@@ -84,7 +97,10 @@ acá solo hay mecanismo.
   el mayor multiplicador ÷ tickHz) menor que cellSizeM/2, y las de
   día/noche (`daynight-rules.js`): dayLengthSec > 0, al menos 2 keyframes, t
   estrictamente ascendente con el primero en 0 y el último menor que 1, alpha
-  entre 0 y 1, name no vacío y color #rrggbb. Cada error trae
+  entre 0 y 1, name no vacío y color #rrggbb, y las de sentado
+  (`sit-rules.js`): `sitting.healFractionPerSec` y
+  `sitting.staminaRegenPerSec` >= 0, multiplicadores de la actividad `sit` >
+  0 y `render.json -> sittingScale` en (0, 1]. Cada error trae
   `file`, `path` y `message`.
 - `createSpeciesRegistry()` → `{ idOf(name), nameOf(id) }`: ids estables por
   nombre; solo agrega, nunca reordena ni reutiliza.

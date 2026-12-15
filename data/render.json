@@ -12,6 +12,7 @@
     "lowRatio": 0.25
   },
   "depletedNodeAlpha": 0.35,
+  "sittingScale": 0.7,
   "testSprite": {
     "sprite": "test_a",
     "posM": [3, -2]

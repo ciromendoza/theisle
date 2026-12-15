@@ -113,7 +113,7 @@ function processDino(world, id, cfgs, nodes, dt) {
   const i = id * 2;
   const moving = c.intent[i] !== 0 || c.intent[i + 1] !== 0;
   if (c.intentInteract[id] !== 1) return;
-  if (cfgs.world.interaction.requireStill && moving) return;
+  if (cfgs.world.interaction.requireStill && moving && c.isSitting[id] !== 1) return;
   const sp = cfgs.species ? cfgs.species[c.speciesName[id]] : undefined;
   const target = nearestInteractable(
     { x: world.components.pos[i], y: world.components.pos[i + 1] },

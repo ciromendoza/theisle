@@ -31,6 +31,7 @@ export {
   formatClock,
   parseHexColor,
 } from './daynight.js';
+export { createSitSystem, markSitToggle, consumeSitToggle } from './sit.js';
 export {
   createSpeciesRegistry,
   ensureDinoComponents,

@@ -36,6 +36,8 @@ import { statsAt } from './curves.js';
  * @property {Uint8Array} intentRun
  * @property {Uint8Array} intentInteract
  * @property {Uint8Array} isInteracting
+ * @property {Uint8Array} intentSitToggle Marca del evento de alternar sentado (latch: se consume una vez por paso).
+ * @property {Uint8Array} isSitting
  * @property {string[]} speciesName
  * @property {Float32Array} maxHealth
  * @property {Float32Array} maxStamina
@@ -92,6 +94,8 @@ export function ensureDinoComponents(world) {
   c.intentRun = new Uint8Array(n);
   c.intentInteract = new Uint8Array(n);
   c.isInteracting = new Uint8Array(n);
+  c.intentSitToggle = new Uint8Array(n);
+  c.isSitting = new Uint8Array(n);
   c.speciesName = [];
   c.maxHealth = new Float32Array(n);
   c.maxStamina = new Float32Array(n);
@@ -127,6 +131,8 @@ export function spawnDino(world, id, options) {
   c.intentRun[id] = 0;
   c.intentInteract[id] = 0;
   c.isInteracting[id] = 0;
+  c.intentSitToggle[id] = 0;
+  c.isSitting[id] = 0;
   c.maxHealth[id] = s.health;
   c.health[id] = s.health;
   c.maxStamina[id] = s.stamina;

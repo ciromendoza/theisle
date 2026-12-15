@@ -43,6 +43,7 @@
  * @property {number} maxInstancesPerBatch
  * @property {{ lowRatio: number }} [hud] Umbral de tinte del HUD (data/render.json).
  * @property {number} [depletedNodeAlpha] Alfa de un nodo de comida agotado.
+ * @property {number} [sittingScale] Escala vertical del dino sentado (data/render.json).
  * @property {{ sprite: string, posM: number[] }} testSprite Andamiaje provisorio.
  */
 

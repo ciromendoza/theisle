@@ -66,6 +66,7 @@ export function createMovementSystem(getGameConfig, getGrid) {
       const y = pos[i + 1];
       posPrev[i] = x;
       posPrev[i + 1] = y;
+      if (c.isSitting[id] === 1) continue; // sentado: movimiento cero
       const mult = grid ? speedMultiplierAt(grid, x, y) : 1;
       const step = speed * mult * dt;
       const nx = x + intent[i] * step;
