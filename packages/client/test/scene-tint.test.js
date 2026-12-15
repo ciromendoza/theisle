@@ -51,6 +51,7 @@ function sceneWith(daylight) {
       depletedNodeAlpha: 0.3,
       beaconRadiusM: 0.5,
       beaconColor: '#ffffff',
+      sittingScale: 0.7,
       testSprite: { sprite: 'x', posM: [0, 0] },
     }),
     getAudioConfig: () => /** @type {any} */ ({ events: { beacon: { posM: [0, 0] } } }),

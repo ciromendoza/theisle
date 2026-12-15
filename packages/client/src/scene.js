@@ -39,7 +39,7 @@ import { statAt, cellColAt, cellRowAt, componentsOf } from '../../sim/src/index.
  * @property {() => FoodNodes} getFoodNodes
  * @property {() => TerrainGrid | null} getGrid
  * @property {() => { color: string, alpha: number, phaseName: string } | null} getDaylight Tinte de día/noche muestreado (null = sin tinte).
- * @property {() => RenderSettings} getRenderConfig
+ * @property {() => RenderSettings | null} getRenderConfig Sin config de render, la escena no dibuja.
  * @property {() => AudioConfig} getAudioConfig
  * @property {() => Atlas} getAtlas
  */
@@ -223,7 +223,7 @@ function cameraOf(world, playerEntity, alpha, rc) {
  */
 function dinoRectOf(world, playerEntity, look, rc, xM, yM) {
   const sitting = componentsOf(world).isSitting[playerEntity] === 1;
-  const hM = look.sizeM * (sitting ? (rc.sittingScale ?? 1) : 1);
+  const hM = look.sizeM * (sitting ? rc.sittingScale : 1);
   return { xM, yM, wM: look.sizeM, hM, color: look.color };
 }
 
@@ -257,6 +257,7 @@ export function createScene({
      */
     render(renderer, alpha) {
       const rc = getRenderConfig();
+      if (!rc) return { xM: 0, yM: 0, cellsDrawn: 0 };
       const { camera, xM, yM } = cameraOf(world, playerEntity, alpha, rc);
       const look = playerLookOf(getGameConfigs, getPlayerGrowth());
       const grid = getGrid();

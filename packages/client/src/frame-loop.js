@@ -8,7 +8,7 @@
  * parámetro (requestAnimationFrame).
  */
 
-import { componentsOf, stageOf, nearestInteractable, formatClock, timeOfDayToClock, markSitToggle } from '../../sim/src/index.js';
+import { componentsOf, stageOf, nearestInteractable, formatClock, timeOfDayToClock } from '../../sim/src/index.js';
 import { drawHud } from './hud.js';
 
 /** @typedef {import('./game.js').Game} Game */
@@ -72,19 +72,13 @@ export function startFrameLoop(session) {
   const game = session.game;
   /** @param {number} ts */
   function frame(ts) {
-    const { stats, loop, scene, input, world, player, audio, overlay, hud } = game;
+    const { stats, scene, input, audio, overlay, hud, host } = game;
     const intervalMs = ts - stats.lastTs;
     stats.lastTs = ts;
     stats.frameMs = intervalMs;
-    const intent = input.readIntent();
-    const c = componentsOf(world);
-    c.intent[player * 2] = intent.x;
-    c.intent[player * 2 + 1] = intent.y;
-    c.intentRun[player] = intent.run ? 1 : 0;
-    c.intentInteract[player] = intent.interact ? 1 : 0;
-    if (intent.sitToggle) markSitToggle(c, player);
+    host.setInput(game.localId, input.readIntent());
     const t0 = performance.now();
-    const result = loop.advance(intervalMs / 1000);
+    const result = host.advance(intervalMs / 1000);
     stats.simMs = performance.now() - t0;
     const view = scene.render(session.bundle.renderer, result.alpha);
     audio.setListener(view);

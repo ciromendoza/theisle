@@ -1,22 +1,22 @@
 // @ts-check
 /**
- * ConfigRuntime: carga, valida y recarga en caliente los archivos de data/.
- * Crea un ConfigStore por JSON, le inyecta la lectura por fetch y el esquema,
- * y escucha /__events (SSE) para revalidar cuando cambia algo en data/.
- * Además del esquema, los archivos de juego pasan por las reglas semánticas
- * (checkGameConfig de sim) contra la config vigente ANTES de aplicarse:
- * primera carga inválida → ConfigError (el juego no arranca); recarga
- * inválida → conserva la última config válida y muestra el error.
+ * ConfigRuntime (navegador): carga, valida y recarga en caliente los
+ * archivos de data/ usando el pipeline de sim/src/config-load.js (lista de
+ * archivos, parseo, esquema con defaults, reglas semánticas y
+ * desempaquetado). Este módulo conserva solo lo del navegador: lectura por
+ * fetch, un ConfigStore por JSON, escucha de /__events (SSE) y avisos al
+ * overlay. Primera carga inválida → lanza (el juego no arranca); recarga
+ * inválida → conserva la última config válida y muestra el error. Todo con
+ * archivo y ruta.
  */
 
-import { ConfigStore, validateSchema } from '../../core/src/index.js';
-import { checkGameConfig } from '../../sim/src/index.js';
-
-/** Archivos de data/ que administra el runtime, en orden de carga inicial. */
-const FILES = ['sim', 'entity', 'species', 'curves', 'metabolism', 'foods', 'world', 'terrain', 'map', 'daynight', 'audio', 'render', 'atlas'];
-
-/** Archivos cuyo contenido alimenta las reglas semánticas del juego. */
-const GAME_FILES = ['entity', 'species', 'curves', 'metabolism', 'foods', 'world', 'terrain', 'map', 'daynight', 'sim', 'render'];
+import { ConfigStore } from '../../core/src/index.js';
+import {
+  CONFIG_FILES,
+  gameConfigsFrom,
+  parseConfigText,
+  checkConfigFile,
+} from '../../sim/src/index.js';
 
 /** @typedef {import('../../sim/src/curves.js').GameConfigs} GameConfigs */
 
@@ -102,43 +102,23 @@ function storeOf(state, name) {
 }
 
 /**
- * Config de juego vigente con las formas que esperan los sistemas: el mapa de
- * especies viene desempaquetado de species.json. Tolera archivos aún no
- * cargados (las reglas semánticas se saltan lo ausente).
+ * Valor crudo vigente por nombre de archivo (ausente: undefined).
  * @param {RuntimeState} state
- * @returns {GameConfigs}
+ * @param {string} name
  */
-function gameConfigsOf(state) {
-  /** @param {string} name */
-  const raw = (name) => {
-    try {
-      return storeOf(state, name).get() ?? undefined;
-    } catch {
-      return undefined;
-    }
-  };
-  const speciesRaw = raw('species');
-  const foodsRaw = raw('foods');
-  const terrainRaw = raw('terrain');
-  return {
-    entity: raw('entity'),
-    species: speciesRaw ? speciesRaw.species : undefined,
-    curves: raw('curves'),
-    metabolism: raw('metabolism'),
-    foods: foodsRaw ? foodsRaw.foods : undefined,
-    world: raw('world'),
-    terrain: terrainRaw ? terrainRaw.terrains : undefined,
-    map: raw('map'),
-    daynight: raw('daynight'),
-    sim: raw('sim'),
-    render: raw('render'),
-  };
+function rawOf(state, name) {
+  try {
+    return storeOf(state, name).get() ?? undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
- * Carga con reglas: parsear, validar esquema, chequear la semántica del juego
+ * Carga con reglas (pipeline de sim): parsear, validar esquema y semántica
  * contra la config vigente y recién entonces aplicar. Cualquier fallo va por
- * store.fail: lanza en la primera carga y conserva la última válida en recarga.
+ * store.fail: lanza en la primera carga y conserva la última válida en
+ * recarga.
  * @param {RuntimeState} state
  * @param {string} name
  * @returns {Promise<boolean>}
@@ -146,33 +126,10 @@ function gameConfigsOf(state) {
 async function loadWithRules(state, name) {
   const store = storeOf(state, name);
   const text = await fetchText(state, `data/${name}.json`);
-  /** @type {any} */
-  let parsed;
-  try {
-    parsed = JSON.parse(text);
-  } catch (cause) {
-    return store.fail([
-      { path: '', message: `JSON con sintaxis invalida (${String(cause?.message ?? cause)})` },
-    ]);
-  }
-  const result = validateSchema(parsed, state.schemas.get(name) ?? {});
-  if (!result.ok) return store.fail(result.errors);
-  if (GAME_FILES.includes(name)) {
-    const candidate = /** @type {any} */ (gameConfigsOf(state));
-    if (name === 'entity') candidate.entity = parsed;
-    if (name === 'species') candidate.species = parsed.species;
-    if (name === 'curves') candidate.curves = parsed;
-    if (name === 'metabolism') candidate.metabolism = parsed;
-    if (name === 'foods') candidate.foods = parsed.foods;
-    if (name === 'world') candidate.world = parsed;
-    if (name === 'terrain') candidate.terrain = parsed.terrains;
-    if (name === 'map') candidate.map = parsed;
-    if (name === 'daynight') candidate.daynight = parsed;
-    if (name === 'sim') candidate.sim = parsed;
-    if (name === 'render') candidate.render = parsed;
-    const sem = checkGameConfig(candidate);
-    if (!sem.ok) return store.fail(sem.errors.map((e) => ({ file: e.file, path: e.path, message: e.message })));
-  }
+  const parsed = parseConfigText(text);
+  if (!parsed.ok) return store.fail(parsed.errors);
+  const checked = checkConfigFile(name, parsed.value, state.schemas.get(name) ?? {}, (n) => rawOf(state, n));
+  if (!checked.ok) return store.fail(checked.errors);
   return store.applyText(text);
 }
 
@@ -180,7 +137,7 @@ async function loadWithRules(state, name) {
  * @param {RuntimeState} state
  */
 async function initStores(state) {
-  for (const name of FILES) {
+  for (const name of CONFIG_FILES) {
     const schema = await loadSchema(state, name);
     state.schemas.set(name, schema);
     const store = new ConfigStore({
@@ -245,7 +202,7 @@ export function createConfigRuntime({ baseUrl = '', fetchImpl = globalThis.fetch
     init: () => initStores(state),
     get: (name, path) => storeOf(state, name).get(path),
     onChange: (name, path, cb) => storeOf(state, name).onChange(path, cb),
-    getConfigs: () => gameConfigsOf(state),
+    getConfigs: () => gameConfigsFrom((n) => rawOf(state, n)),
     getErrors: () => state.errorLog.slice(),
     startWatching: () => startWatching(state),
     stopWatching: () => {

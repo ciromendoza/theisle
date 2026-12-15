@@ -14,7 +14,7 @@ import { createConfigRuntime } from '../src/config-runtime.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
-import { createFakeSource, createFakeFetch, validSpecies, validBodies, createDataFetch } from './config-fixtures.js';
+import { createFakeSource, createFakeFetch, validSpecies, validBodies, createDataFetch } from '../../sim/test/config-fixtures.js';
 
 test('sin /__events el hot reload se desactiva en silencio (error del EventSource)', async () => {
   /** @type {string[]} */

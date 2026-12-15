@@ -134,15 +134,16 @@ export function evalCurve(points, x) {
 }
 
 /**
- * Valor de un stat {min, max, curve} para un growth dado (curve default
- * "linear"; si faltara la tabla se interpola directo, la semántica la valida).
+ * Valor de un stat {min, max, curve} para un growth dado. Sin nombre de
+ * curva se interpola directo entre min y max: el default "linear" lo
+ * materializa el esquema (species.schema.json), no el código.
  * @param {StatField} field
  * @param {number} growth
  * @param {CurvesMap} curves
  * @returns {number}
  */
 export function statAt(field, growth, curves) {
-  const points = curves[field.curve ?? 'linear'];
+  const points = field.curve ? curves[field.curve] : undefined;
   const t = points ? evalCurve(points, growth) : growth;
   return field.min + (field.max - field.min) * t;
 }

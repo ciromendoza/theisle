@@ -39,6 +39,7 @@ import { statsAt } from './curves.js';
  * @property {Uint8Array} intentSitToggle Marca del evento de alternar sentado (latch: se consume una vez por paso).
  * @property {Uint8Array} isSitting
  * @property {string[]} speciesName
+ * @property {string[]} playerKey Id externo del jugador (para snapshots); '' si no es jugador.
  * @property {Float32Array} maxHealth
  * @property {Float32Array} maxStamina
  * @property {Float32Array} maxHunger
@@ -97,6 +98,7 @@ export function ensureDinoComponents(world) {
   c.intentSitToggle = new Uint8Array(n);
   c.isSitting = new Uint8Array(n);
   c.speciesName = [];
+  c.playerKey = [];
   c.maxHealth = new Float32Array(n);
   c.maxStamina = new Float32Array(n);
   c.maxHunger = new Float32Array(n);

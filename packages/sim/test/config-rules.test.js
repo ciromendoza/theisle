@@ -139,7 +139,10 @@ test('rechaza curvas nombradas que no existen', () => {
   const cfg = valid();
   cfg.species.carnivoro_a.stats.health.curve = 'no_existe';
   assertReject(checkGameConfig(cfg), 'species.json', 'carnivoro_a.stats.health.curve');
+  // El default "linear" lo materializa el esquema (no el código): el test lo
+  // fija explícito y exige que la tabla exista.
   const cfg2 = valid();
+  cfg2.species.carnivoro_a.stats.stamina.curve = 'linear';
   delete cfg2.curves.curves.linear;
   assertReject(checkGameConfig(cfg2), 'species.json', 'carnivoro_a.stats.stamina.curve');
 });

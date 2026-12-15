@@ -5,12 +5,11 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
 
 ## Módulos
 
-- `config-runtime.js` → carga y valida los trece archivos de `data/` (`sim`,
-  `entity`, `species`, `curves`, `metabolism`, `foods`, `world`, `terrain`,
-  `map`, `daynight`, `audio`, `render`, `atlas`) con un `ConfigStore` por archivo (lectura por fetch
-  inyectada) y los recarga al evento SSE `config-changed`. Por archivo:
-  parsear → validar esquema → chequear las reglas semánticas del juego
-  (`checkGameConfig` de sim) contra la config vigente → aplicar. La carga
+- `config-runtime.js` → carga y valida los trece archivos de `data/` con un
+  `ConfigStore` por archivo (lectura por fetch inyectada) usando el pipeline
+  de `sim/src/config-load.js` (parseo, esquema con defaults, reglas
+  semánticas del juego contra la config vigente, desempaquetado) y los
+  recarga al evento SSE `config-changed`. La carga
   inicial inválida lanza (no arranca); una recarga inválida conserva la
   última config válida y queda en el overlay, siempre con archivo y ruta.
   `getConfigs()` devuelve la config de juego para los sistemas (mapa de
@@ -35,7 +34,8 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   lote se reconstruye cada frame, sin caché), antes del resto; el dino se
   dibuja con el `sizeM` y el color de su especie según el growth (continuo,
   leídos de `species.json`; sin especie cargada no se dibuja, sin fallback
-  escondido; sentado, con la escala vertical `sittingScale` de `render.json`),
+  escondido; sentado, con la escala vertical `sittingScale` de `render.json`
+  —sin default en código— y sin config de render no se dibuja),
   los puntos de agua y los nodos de comida son círculos con su
   color de datos (los agotados, con `depletedNodeAlpha` de `render.json`), más
   el beacon como círculo y el sprite de prueba. Por último, si el tinte de
@@ -56,10 +56,13 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   cubre el test de ids.
 - `audio-math.js` / `audio-bus.js` → fórmulas puras de atenuación y paneo, y
   el bus de audio posicional (ver README previo para detalles).
-- `game.js` → cableado del juego: mundo ECS, spawn del dino (la especie y el
-  growth inicial de `entity.json`), sistemas de sim (interacción, sentado,
-  movimiento, metabolismo, crecimiento; orden por tick), estado de nodos de
-  comida, escena, HUD, audio y overlay. `boot.js` lo arranca con
+- `game.js` → cableado del juego: un host de sim (`createGameHost`) con UN
+  jugador local dentro —input → `setInput` → `advance`—, spawn con la especie
+  y el growth inicial de `entity.json` (el hot reload de `entity.species`
+  reaparece el dino de pie, conservando el id de entidad) y la salida
+  (escena, HUD, audio y overlay). El host posee el mundo, los nodos de
+  comida, el reloj y la grilla: acá no vive estado de juego. `boot.js` lo
+  arranca con
   la config en caliente y los eventos del navegador (devuelve la sesión);
   `frame-loop.js` lee la intención (el evento `sitToggle` se marca sticky y
   cada paso del loop fijo lo consume una vez), avanza el loop fijo, dibuja y

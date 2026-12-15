@@ -1,30 +1,13 @@
 // @ts-check
 /**
- * Cableado del juego: mundo ECS, spawn del dino, sistemas de sim (interacción,
- * movimiento, metabolismo, crecimiento; orden por tick), estado de nodos de
- * comida, escena, HUD, audio y overlay. Los datos viven en data/; nada de
- * reglas ni números de juego acá.
+ * Cableado del juego: un host de sim (createGameHost) con UN jugador local
+ * dentro —input → setInput → advance— y la salida (escena, HUD, audio y
+ * overlay). El host posee el mundo, los nodos de comida, el reloj y la
+ * grilla; acá no vive ningún estado de juego. Los datos viven en data/;
+ * nada de reglas ni números de juego acá.
  */
 
-import { createWorld } from '../../core/src/index.js';
-import {
-  createFixedStepLoop,
-  createInteractSystem,
-  createFoodNodes,
-  syncFoodNodes,
-  createMovementSystem,
-  createMetabolismSystem,
-  createGrowthSystem,
-  createSpeciesRegistry,
-  createTerrainState,
-  createDayClock,
-  createSitSystem,
-  sampleLight,
-  timeOfDayToClock,
-  formatClock,
-  spawnDino,
-  componentsOf,
-} from '../../sim/src/index.js';
+import { createGameHost, sampleLight, componentsOf } from '../../sim/src/index.js';
 import { createInput } from './input.js';
 import { createScene } from './scene.js';
 import { createAudioBus } from './audio-bus.js';
@@ -32,10 +15,13 @@ import { createDebugOverlay } from './debug-overlay.js';
 import { createHud } from './hud.js';
 
 /** @typedef {import('./config-runtime.js').ConfigRuntime} ConfigRuntime */
-/** @typedef {import('../../sim/src/components.js').SpeciesRegistry} SpeciesRegistry */
 /** @typedef {import('../../core/src/types.js').World} World */
+/** @typedef {import('../../sim/src/game-host.js').GameHost} GameHost */
 /** @typedef {import('./browser-events.js').RendererBundle} RendererBundle */
 /** @typedef {ReturnType<typeof import('./procedural-atlas.js').createProceduralAtlas>} Atlas */
+
+/** Id externo del jugador local dentro del host. */
+const LOCAL_ID = 'local';
 
 /**
  * @typedef {Object} FrameStats
@@ -48,15 +34,16 @@ import { createHud } from './hud.js';
  * @typedef {Object} Game
  * @property {ConfigRuntime} runtime
  * @property {World} world
- * @property {number} player
+ * @property {number} player Entidad del jugador local.
+ * @property {string} localId
+ * @property {GameHost} host
  * @property {ReturnType<typeof createInput>} input
- * @property {ReturnType<typeof createFixedStepLoop>} loop
  * @property {FrameStats} stats
- * @property {SpeciesRegistry} registry
  * @property {import('../../sim/src/food-nodes.js').FoodNodes} foodNodes
  * @property {{ timeOfDay: number, tick: (dt: number) => void }} dayClock
  * @property {() => { color: string, alpha: number, phaseName: string } | null} getDaylight
- * @property {() => void} spawn
+ * @property {() => void} spawn Reaparece el jugador local (conserva el id de
+ *   entidad: la reutilización del mundo es LIFO).
  * @property {ReturnType<typeof createHud>} hud
  * @property {ReturnType<typeof createScene>} scene
  * @property {ReturnType<typeof createAudioBus>} audio
@@ -73,44 +60,17 @@ import { createHud } from './hud.js';
  */
 
 /**
- * Spawn del dino con la especie y el growth inicial del entity config, en la
- * posición de aparición de world.json. El hot reload de world.json no mueve al
- * dino vivo: la posición solo cuenta en el próximo spawn.
- * @param {ConfigRuntime} runtime
- * @param {World} world
- * @param {SpeciesRegistry} registry
- * @param {number} player
- */
-function spawnPlayer(runtime, world, registry, player) {
-  const cfgs = runtime.getConfigs();
-  const name = cfgs.entity.species;
-  spawnDino(world, player, {
-    registry,
-    name,
-    startGrowth: cfgs.entity.startGrowth,
-    species: cfgs.species[name],
-    curves: cfgs.curves.curves,
-  });
-  const posM = cfgs.world.spawn.posM;
-  const i = player * 2;
-  world.components.pos[i] = posM[0];
-  world.components.pos[i + 1] = posM[1];
-  world.components.posPrev[i] = posM[0];
-  world.components.posPrev[i + 1] = posM[1];
-}
-
-/**
- * Salida del juego: HUD, escena, audio y overlay cableados al runtime.
+ * Salida del juego: HUD, escena, audio y overlay cableados al host y al
+ * runtime (sin estado de juego acá).
  * @param {ConfigRuntime} runtime
  * @param {HTMLElement} overlayRoot
  * @param {Atlas} atlas
- * @param {World} world
+ * @param {GameHost} host
  * @param {number} player
- * @param {import('../../sim/src/food-nodes.js').FoodNodes} foodNodes
- * @param {() => import('../../sim/src/terrain-grid.js').TerrainGrid | null} getGrid
  * @param {() => { color: string, alpha: number, phaseName: string } | null} getDaylight
  */
-function outputOf(runtime, overlayRoot, atlas, world, player, foodNodes, getGrid, getDaylight) {
+function outputOf(runtime, overlayRoot, atlas, host, player, getDaylight) {
+  const world = host.getWorld();
   const getGameConfigs = () => runtime.getConfigs();
   return {
     hud: createHud(),
@@ -119,8 +79,8 @@ function outputOf(runtime, overlayRoot, atlas, world, player, foodNodes, getGrid
       playerEntity: player,
       getPlayerGrowth: () => componentsOf(world).growth[player],
       getGameConfigs,
-      getFoodNodes: () => foodNodes,
-      getGrid,
+      getFoodNodes: () => host.foodNodes,
+      getGrid: host.getGrid,
       getDaylight,
       getRenderConfig: () => runtime.get('render'),
       getAudioConfig: () => runtime.get('audio'),
@@ -138,42 +98,31 @@ function outputOf(runtime, overlayRoot, atlas, world, player, foodNodes, getGrid
  * @returns {Game}
  */
 export function setupGame(runtime, overlayRoot, atlas) {
-  const world = createWorld({ capacity: 8 });
-  const registry = createSpeciesRegistry();
-  const player = world.createEntity();
-  spawnPlayer(runtime, world, registry, player);
-  const input = createInput();
-  const foodNodes = createFoodNodes();
-  const cfgs0 = runtime.getConfigs();
-  syncFoodNodes(foodNodes, cfgs0.world, cfgs0.foods);
   const getGameConfigs = () => runtime.getConfigs();
-  const getGrid = createTerrainState(getGameConfigs);
-  const dayClock = createDayClock(getGameConfigs);
+  const host = createGameHost({ getGameConfigs });
+  const player = host.addPlayer(LOCAL_ID);
+  const input = createInput();
   const getDaylight = () => {
     const dn = runtime.getConfigs().daynight;
-    return dn ? sampleLight(dayClock.timeOfDay, dn.keyframes) : null;
+    return dn ? sampleLight(host.dayClock.timeOfDay, dn.keyframes) : null;
   };
-  const interact = createInteractSystem(getGameConfigs, foodNodes);
-  const sit = createSitSystem(getGameConfigs);
-  const movement = createMovementSystem(getGameConfigs, getGrid);
-  const metabolism = createMetabolismSystem(getGameConfigs);
-  const growth = createGrowthSystem(getGameConfigs);
   /** @type {FrameStats} */
   const stats = { simMs: 0, frameMs: 0, lastTs: performance.now() };
-  const loop = createFixedStepLoop({
-    step: (dt) => {
-      interact(world, dt);
-      sit(world, dt);
-      movement(world, dt);
-      metabolism(world, dt);
-      growth(world, dt);
-      dayClock.tick(dt);
-    },
-    simConfig: () => runtime.get('sim'),
-  });
   return {
-    runtime, world, player, input, loop, stats, registry, foodNodes, dayClock, getDaylight,
-    spawn: () => spawnPlayer(runtime, world, registry, player),
-    ...outputOf(runtime, overlayRoot, atlas, world, player, foodNodes, getGrid, getDaylight),
+    runtime,
+    world: host.getWorld(),
+    player,
+    localId: LOCAL_ID,
+    host,
+    input,
+    stats,
+    foodNodes: host.foodNodes,
+    dayClock: host.dayClock,
+    getDaylight,
+    spawn: () => {
+      host.removePlayer(LOCAL_ID);
+      host.addPlayer(LOCAL_ID);
+    },
+    ...outputOf(runtime, overlayRoot, atlas, host, player, getDaylight),
   };
 }

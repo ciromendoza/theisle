@@ -11,6 +11,42 @@ acá solo hay mecanismo.
   `data/sim.json` (`tickHz`, `maxStepsPerFrame`), se consulta en cada avance y
   así una recarga en caliente surte efecto. El tiempo entra siempre como
   parámetro: este paquete no mide tiempos por su cuenta.
+- `createGameHost({ getGameConfigs, capacity })` → host headless con N
+  jugadores: `addPlayer(id, { species? })` (devuelve el id de entidad; especie
+  por defecto la de `entity.json`, spawn la de `world.json`; al reutilizar una
+  entidad liberada resetea TODOS sus componentes: nada de hambre, sed,
+  sentado ni latch heredados), `removePlayer(id)`, `setInput(id, intent)`
+  (entrada saneada para la red: ejes numéricos finitos en [-1, 1] con
+  longitud máxima 1 — cualquier otra cosa 0 — y `run`/`interact`/`sitToggle`
+  solo si son exactamente `true`; un id desconocido lanza error claro),
+  `advance(elapsedSec)`, `getWorld()` y `snapshot()`. Compartido por host (una
+  sola instancia): nodos de comida (`foodNodes`), reloj de día/noche
+  (`dayClock`) y grilla de terreno (`getGrid`). El orden por tick es el del
+  juego y cada sistema itera las entidades vivas en orden ascendente de id:
+  la disputa de un nodo se resuelve por id de ENTIDAD (no por orden de alta)
+  y la comida del nodo baja una sola vez por unidad consumida. NO hay
+  colisión dino contra dino. Sin DOM ni relojes (el tiempo entra por
+  parámetro): un servidor Node lo ejecuta tal cual y el cliente de un
+  jugador lo usa en proceso.
+- `snapshotOf(world, aux)` / `applySnapshot(world, snap)` /
+  `REPLICATED_COMPONENTS` → snapshots JSON-serializables: número de tick,
+  `timeOfDay`, nodos de comida (restante y temporizador) y por jugador su id
+  externo, especie y componentes replicados (la lista vive SOLO en
+  `snapshot.js`: pos, growth, health, stamina, hunger, thirst, isDead,
+  isSitting, canRun). `applySnapshot` escribe sobre un mundo espejo mapeando
+  por id EXTERNO (los ids de entidad del espejo pueden diferir): crea las
+  entidades que falten, escribe los replicados y ELIMINA las de jugadores
+  ausentes del snapshot. Los máximos NO se replican: los que usa el HUD
+  (salud, stamina, hambre, sed) se derivan de la config y la etapa, así que
+  un cliente necesita las mismas configs que el host. Sin binario ni delta:
+  **pendiente**.
+- `loadGameConfigs({ readFile })` + `CONFIG_FILES`, `GAME_CONFIG_FILES`,
+  `gameConfigsFrom`, `parseConfigText`, `checkConfigFile` → carga de config
+  sin navegador: lista de archivos, parseo, esquema (con los defaults del
+  esquema) y reglas semánticas, con la LECTURA INYECTADA (`readFile`
+  síncrono: `fs` en Node, fetch en el navegador). Devuelve las configs
+  desempaquetadas o lanza `ConfigError` con archivo y ruta. El
+  `config-runtime` del cliente usa este mismo pipeline.
 - `createMovementSystem(getGameConfig, getGrid)` → sistema `(world, dt)` que
   integra intención × velocidad × multiplicador de terreno × dt sobre `pos`
   y guarda `posPrev` para interpolar. La velocidad (caminar o correr) sale de
@@ -81,7 +117,9 @@ acá solo hay mecanismo.
 - `evalCurve(points, x)`, `statAt(field, growth, curves)`,
   `statsAt(species, growth, curves)`, `stageOf(stages, growth)`,
   `nextGrowth(growth, dtSeconds, timeToAdultSec)` → curvas por tramos y
-  stats por growth (módulos puros).
+  stats por growth (módulos puros). Sin nombre de curva se interpola directo
+  entre min y max: el default `linear` lo materializa el esquema
+  (`species.schema.json`), no el código.
 - `checkGameConfig(configs)` → `{ ok, errors }`: reglas semánticas que el
   esquema no expresa (min <= max, etapas desde 0 y ascendentes, curvas
   nombradas existentes, tablas de curvas con x en [0, 1], estrictamente

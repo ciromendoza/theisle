@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { boot } from '../src/boot.js';
-import { createFakeSource } from './config-fixtures.js';
+import { createFakeSource } from '../../sim/test/config-fixtures.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 

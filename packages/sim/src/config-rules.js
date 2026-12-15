@@ -258,11 +258,11 @@ function checkCurveNames(name, sp, curvesConfig, errors) {
     if (sp.stats && sp.stats[key]) named.push([`${name}.stats.${key}.curve`, sp.stats[key].curve]);
   }
   for (const [path, curve] of named) {
-    const wanted = curve ?? 'linear';
-    if (!(wanted in available)) {
+    if (!curve) continue;
+    if (!(curve in available)) {
       errors.push({
         file: SPECIES_FILE, path,
-        message: `la curva "${wanted}" no existe en ${CURVES_FILE}`,
+        message: `la curva "${curve}" no existe en ${CURVES_FILE}`,
       });
     }
   }

@@ -188,3 +188,111 @@ export function createDataFetch(bodies) {
     })));
   });
 }
+
+/**
+ * Especie válida para tests del host (sin nombre de curva: interpolación
+ * directa min..max según growth).
+ * @param {string} diet
+ * @param {string} color
+ */
+function hostSpecies(diet, color) {
+  return {
+    diet,
+    stages: [{ name: 'adulto', fromGrowth: 0 }],
+    growth: { timeToAdultSec: 60 },
+    stats: {
+      health: { min: 10, max: 20 }, stamina: { min: 30, max: 30 },
+      speedWalk: { min: 2, max: 2 }, speedRun: { min: 4, max: 4 },
+      mass: { min: 1, max: 1 }, sizeM: { min: 2, max: 2 },
+    },
+    metabolism: {
+      hungerCapacity: { min: 100, max: 100 }, thirstCapacity: { min: 100, max: 100 },
+      hungerDrainPerSec: { min: 1, max: 1 }, thirstDrainPerSec: { min: 1, max: 1 },
+    },
+    color,
+  };
+}
+
+/** Metabolismo de prueba del host (valores simples para verificar). */
+function hostMetabolism() {
+  return {
+    multipliers: {
+      hunger: { rest: 0.5, walk: 1, run: 2, sit: 0.6 },
+      thirst: { rest: 0.5, walk: 1, run: 2, sit: 0.6 },
+    },
+    hungerDamagePerSec: 1,
+    thirstDamagePerSec: 1,
+    stamina: {
+      runDrainPerSec: 12, regenPerSecRest: 8,
+      regenPerSecWalk: 4, runResumeRatio: 0.25,
+    },
+    sitting: { healFractionPerSec: 0.02, staminaRegenPerSec: 12, healRequiresFed: true },
+  };
+}
+
+/** Mundo de prueba del host: agua y nodos sobre un mapa caminable 6×6. */
+function hostWorld() {
+  return {
+    spawn: { posM: [0, 0] },
+    interaction: { requireStill: true, drinkPerSec: 25 },
+    waterPoints: [{ id: 'water_a', posM: [2, 0], interactRadiusM: 2.5, color: '#38bdf8' }],
+    foodNodes: [
+      { id: 'fern_1', food: 'fern', posM: [4, 0] },
+      { id: 'meat_1', food: 'meat', posM: [-4, 0] },
+    ],
+    terrain: {
+      '.': { name: 'pasto', color: '#4ade80', walkable: true, speedMultiplier: 1 },
+    },
+    map: {
+      cellSizeM: 4,
+      originM: [-12, -12],
+      rows: ['......', '......', '......', '......', '......', '......'],
+    },
+  };
+}
+
+/** Comidas de prueba del host. */
+function hostFoods() {
+  return {
+    fern: {
+      diets: ['herbivore'], amount: 10, hungerPerAmount: 1,
+      eatPerSec: 20, respawnSec: 30, interactRadiusM: 2.5, color: '#4ade80',
+    },
+    meat: {
+      diets: ['carnivore'], amount: 10, hungerPerAmount: 1,
+      eatPerSec: 20, respawnSec: 30, interactRadiusM: 2.5, color: '#b0563f',
+    },
+  };
+}
+
+/**
+ * Config de juego completa para tests del host: dos especies (carn por
+ * defecto en entity.json, herb), agua y nodos de comida sobre un mapa
+ * caminable, y valores simples para verificar por cuenta gotas.
+ * @returns {import('../src/curves.js').GameConfigs}
+ */
+export function validGameConfigs() {
+  const { terrain, map, ...world } = hostWorld();
+  return /** @type {any} */ ({
+    entity: { species: 'carn', startGrowth: 0 },
+    species: {
+      carn: hostSpecies('carnivore', '#d9644a'),
+      herb: hostSpecies('herbivore', '#5fa865'),
+    },
+    curves: { curves: {} },
+    metabolism: hostMetabolism(),
+    foods: hostFoods(),
+    world,
+    terrain,
+    map,
+    daynight: {
+      dayLengthSec: 120, startTimeOfDay: 0, hourAtZero: 6,
+      keyframes: [
+        { t: 0, name: 'a', color: '#000000', alpha: 0 },
+        { t: 0.5, name: 'b', color: '#ffffff', alpha: 0.5 },
+      ],
+    },
+    sim: { tickHz: 20, maxStepsPerFrame: 5 },
+    render: { sittingScale: 0.7 },
+  });
+}

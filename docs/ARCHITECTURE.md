@@ -12,13 +12,23 @@ Estado actual del repositorio. Lo que todavía no existe se marca **pendiente**.
   velocidad por celda (`terrain-grid.js`, `movement.js`), reloj de día/noche
   y muestreo de la luz (`daynight.js`), nodos de comida,
   interacción (beber/comer), metabolismo, crecimiento y reglas semánticas
-  (`config-rules.js`, `map-rules.js`, `daynight-rules.js`). Depende solo de `core`.
+  (`config-rules.js`, `map-rules.js`, `daynight-rules.js`, `sit-rules.js`).
+  Además: `game-host.js` (host de juego con N jugadores: alta/baja,
+  `setInput` saneado, `advance(elapsedSec)`, estado compartido de nodos,
+  reloj y grilla; sin colisión dino contra dino), `snapshot.js` (snapshots
+  JSON por id externo de jugador y `applySnapshot` sobre un mundo espejo) y
+  `config-load.js` (carga de `data/` con lectura inyectada). Depende solo de `core`.
 - `packages/client` — navegador: input, renderers (WebGL2 propio con respaldo
   Canvas 2D), escena, HUD, audio posicional, config en caliente y orquestación
-  (`game.js` cablea el juego, `boot.js` arranca, `frame-loop.js` dibuja).
+  (`game.js` cablea un `createGameHost` con un jugador local, `boot.js`
+  arranca, `frame-loop.js` dibuja).
   Va sobre `sim` y `core`.
 - `tools/dev-server.mjs` — servidor estático + SSE (`/__events`) para
   desarrollo, solo `node:http` y `node:fs`.
+- `tools/headless-run.mjs` — verificación headless en Node: carga `data/` con
+  `node:fs`/`node:path`, un host con dos jugadores e intenciones
+  programadas, aserciones sobre el resultado y determinismo entre dos
+  corridas (código de salida distinto de cero si algo falla).
 
 Regla: `client → sim → core`. `core` no importa nada; `core` y `sim` no usan
 DOM, ni relojes, ni azar del entorno (`Date.now`, `performance.now` y
@@ -49,7 +59,8 @@ semánticas (ver «Validación»).
 ## Orden por tick
 
 `interacción → sentado → movimiento → metabolismo → crecimiento`, un tick de
-`sim.json` por paso del loop fijo (`game.js` define el orden; `sim` expone
+`sim.json` por paso del loop fijo (`game-host.js` define el orden para N
+jugadores; `game.js` lo usa con un jugador local; `sim` expone
 los sistemas). El sentado (tecla C) se alterna una vez por pulsación (una
 marca que cada paso consume), levanta solo al intentar moverse, cura salud
 por segundo (con hambre y sed en cero) y regenera stamina reemplazando la de
@@ -102,13 +113,19 @@ hora (la fracción vive en el reloj, y `startTimeOfDay` no lo mueve).
 ## Correr y testear
 
 - `npm run dev` → http://127.0.0.1:8080 (WASD/flechas, Shift corre, E
-  bebe/come). `npm test` → `node:test`, sin instalar nada.
+  bebe/come, C se sienta). `npm test` → `node:test`, sin instalar nada.
+- `node tools/headless-run.mjs` → verificación headless en Node (dos
+  jugadores, aserciones y determinismo).
 
 ## Pendiente
 
 - Remapeo de teclas: no configurable todavía (las teclas viven en `input.js`).
 - Red y servidor autoritativo: pendiente (ADR 005); `ws` se instalará recién
-  desde M7 (ADR 002). Cuando exista la red, el reloj de día/noche deberá
-  vivir en el estado autoritativo del servidor (hoy vive en el cliente, en
-  `game.js`).
-- Combate y mapa: pendientes.
+  desde M7 (ADR 002). El host (`createGameHost`) ya es el estado autoritativo
+  ejecutable fuera del navegador (el reloj de día/noche vive en él).
+- Predicción del cliente y snapshot binario o por delta: pendientes (hoy los
+  snapshots son JSON completos).
+- Comparación de versión o hash de config al conectarse: pendiente (un
+  cliente necesita las mismas configs que el host para derivar los máximos
+  del HUD).
+- Combate y mapa (minimapa): pendientes.

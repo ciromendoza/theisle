@@ -38,3 +38,13 @@ export {
   componentsOf,
   spawnDino,
 } from './components.js';
+export { createGameHost, sanitizeIntent } from './game-host.js';
+export {
+  CONFIG_FILES,
+  GAME_CONFIG_FILES,
+  gameConfigsFrom,
+  parseConfigText,
+  checkConfigFile,
+  loadGameConfigs,
+} from './config-load.js';
+export { REPLICATED_COMPONENTS, snapshotOf, applySnapshot } from './snapshot.js';
