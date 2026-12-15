@@ -5,9 +5,9 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
 
 ## Módulos
 
-- `config-runtime.js` → carga y valida los diez archivos de `data/` (`sim`,
-  `entity`, `species`, `curves`, `metabolism`, `foods`, `world`, `audio`,
-  `render`, `atlas`) con un `ConfigStore` por archivo (lectura por fetch
+- `config-runtime.js` → carga y valida los doce archivos de `data/` (`sim`,
+  `entity`, `species`, `curves`, `metabolism`, `foods`, `world`, `terrain`,
+  `map`, `audio`, `render`, `atlas`) con un `ConfigStore` por archivo (lectura por fetch
   inyectada) y los recarga al evento SSE `config-changed`. Por archivo:
   parsear → validar esquema → chequear las reglas semánticas del juego
   (`checkGameConfig` de sim) contra la config vigente → aplicar. La carga
@@ -19,20 +19,26 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
 - `input.js` → teclado (WASD y flechas) a intención normalizada + `run`
   (Shift) para correr + `interact` (E) para beber/comer.
 - `renderer.js` → interfaz `Renderer`: `{ begin(camera), drawRects(batch),
-  drawCircles(batch), drawSprites(batch), end(), getStats() }` + tipos
-  (`SpriteItem`, `RenderStats`, `RenderSettings`, `Atlas`) y `assertRenderer()`.
+  drawCircles(batch), drawSprites(batch), end(), getViewport(), getStats() }`
+  + tipos (`SpriteItem`, `RenderStats`, `RenderSettings`, `Atlas`) y
+  `assertRenderer()`. `gl-resources.js` tiene los recursos WebGL2 (textura
+  del atlas, VAO, parseo de color).
 - `canvas2d-renderer.js` / `webgl2-renderer.js` → implementaciones Canvas 2D
   y WebGL2 (instancing por lote); `renderer-factory.js` elige según
   `render.json` y respalda con Canvas 2D si WebGL2 falla.
 - `procedural-atlas.js`, `instance-batch.js`, `camera-math.js`, `atlas-uv.js`,
   `shaders.js`, `listeners.js` → andamiaje de render.
-- `scene.js` → arma los batches: el dino se dibuja con el `sizeM` y el color
-  de su especie según el growth (continuo, leídos de `species.json`; sin
-  especie cargada no se dibuja, sin fallback escondido), los puntos de agua y
-  los nodos de comida son círculos con su color de datos (los agotados, con
-  `depletedNodeAlpha` de `render.json`), más el beacon como círculo y el
-  sprite de prueba. La cámara sigue al jugador interpolado y devuelve su
-  posición para el oyente.
+- `scene.js` → arma los batches: el terreno se dibuja como celdas de su color
+  (`terrain.json`) con culling por cámara y viewport (solo las visibles; el
+  lote se reconstruye cada frame, sin caché), antes del resto; el dino se
+  dibuja con el `sizeM` y el color de su especie según el growth (continuo,
+  leídos de `species.json`; sin especie cargada no se dibuja, sin fallback
+  escondido), los puntos de agua y los nodos de comida son círculos con su
+  color de datos (los agotados, con `depletedNodeAlpha` de `render.json`), más
+  el beacon como círculo y el sprite de prueba. La cámara sigue al jugador
+  interpolado y devuelve su posición para el oyente y las celdas dibujadas
+  (al overlay). `visibleCellRange(grid, camera, viewport)` es el culling
+  puro.
 - `hud.js` → HUD del dino: barras de salud, stamina, hambre y sed (tinte
   cálido por debajo de `hud.lowRatio` de `render.json`, leído en cada frame y
   por lo tanto caliente), % de growth, etapa, la pista de interacción
@@ -47,7 +53,9 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   la config en caliente y los eventos del navegador (devuelve la sesión);
   `frame-loop.js` lee la intención, avanza el loop fijo, dibuja y pinta el
   HUD con la pista.
-- `debug-overlay.js`, `main.js` → orquestación: el dino respawnea solo si
+- `debug-overlay.js`, `main.js` → orquestación y overlay de debug (ms de
+  frame y de sim, FPS, errores de config, renderer, sprites, draws y celdas
+  de terreno dibujadas por frame): el dino respawnea solo si
   cambia `entity.species` en caliente; el resto de los cambios de `data/` se
   aplican sin refrescar ni reiniciar el dino (los sistemas conservan las
   proporciones al cambiar un máximo; los nodos de comida conservan su estado

@@ -11,10 +11,17 @@ acá solo hay mecanismo.
   `data/sim.json` (`tickHz`, `maxStepsPerFrame`), se consulta en cada avance y
   así una recarga en caliente surte efecto. El tiempo entra siempre como
   parámetro: este paquete no mide tiempos por su cuenta.
-- `createMovementSystem(getGameConfig)` → sistema `(world, dt)` que integra
-  intención × velocidad × dt sobre `pos` y guarda `posPrev` para interpolar.
-  La velocidad (caminar o correr) sale de la especie y el growth; corre si la
-  intención trae `run` y el dino puede correr; el dino muerto no se mueve.
+- `createMovementSystem(getGameConfig, getGrid)` → sistema `(world, dt)` que
+  integra intención × velocidad × multiplicador de terreno × dt sobre `pos`
+  y guarda `posPrev` para interpolar. La velocidad (caminar o correr) sale de
+  la especie y el growth; el multiplicador, de la celda bajo el centro del
+  dino. La colisión trata al dino como un círculo de radio sizeM/2 y resuelve
+  por ejes separados (x primero, después y): si el círculo propuesto toca una
+  celda no caminable (o el exterior del mapa), ese eje no avanza y el dino se
+  desliza por las paredes. Si el círculo actual ya se superpone con lo
+  bloqueado (creció pegado a una pared o el mapa cambió en caliente), solo se
+  permite un eje cuya posición propuesta no se meta más adentro: puede salir,
+  sin teletransportarlo. El dino muerto no se mueve.
 - `createMetabolismSystem(getGameConfig)` → sistema `(world, dt)` de stamina
   (gasto al correr, regeneración según actividad, bloqueo de carrera con
   `runResumeRatio`), hambre y sed (drenaje por actividad × multiplicador;
@@ -29,6 +36,14 @@ acá solo hay mecanismo.
   `world.json` (un `Map` por id con `remaining` y `respawnIn`): sincroniza con
   la config (recorta el restante al `amount` vigente, crea llenos, quita
   ausentes) y repone un nodo agotado tras `respawnSec`. Sin config, no-op.
+- `createTerrainGrid(map, terrains)` → grilla de `map.json`: las filas pasan
+  a un typed array de ids de terreno; consultas `terrainAt`, `isWalkableAt`
+  (fuera del mapa: no caminable), `speedMultiplierAt` (fuera: 1),
+  `minClearance` (despeje firmado a las celdas bloqueadas y al exterior) y
+  `reachableCells` (BFS de 4 vecinos sobre celdas caminables; ignora el
+  tamaño del dino: un paso de una celda de ancho puede ser demasiado angosto
+  para un dino grande). `createTerrainState(getGameConfigs)` devuelve la
+  grilla vigente y la reconstruye al cambiar map/terrain en caliente.
 - `nearestInteractable(pos, diet, configs, nodes)` → objetivo en rango para
   beber o comer (agua siempre; comida según la dieta; empate por orden de
   declaración, agua antes que comida) o `null`.
@@ -48,7 +63,14 @@ acá solo hay mecanismo.
   ascendente, primer x 0 y último x 1, especie del jugador existente y con
   dieta del enum, dietas de cada tipo de comida del enum, campos positivos de
   comida, ids únicos entre puntos de agua y nodos, cada nodo apunta a un tipo
-  de comida existente). Cada error trae `file`, `path` y `message`.
+  de comida existente) y las de terreno/mapa (`map-rules.js`): claves de
+  exactamente un carácter, speedMultiplier y cellSizeM positivos, filas
+  rectangulares (mismo largo, al menos una fila), cada carácter del mapa
+  existe, spawn/agua/comida dentro del mapa y sobre celda caminable y
+  alcanzables desde el spawn por celdas caminables (adyacencia de 4 vecinos;
+  ignora el tamaño del dino), y desplazamiento máximo por tick (speedRun.max ×
+  el mayor multiplicador ÷ tickHz) menor que cellSizeM/2. Cada error trae
+  `file`, `path` y `message`.
 - `createSpeciesRegistry()` → `{ idOf(name), nameOf(id) }`: ids estables por
   nombre; solo agrega, nunca reordena ni reutiliza.
 - `ensureDinoComponents(world)` / `componentsOf(world)` / `spawnDino(world,

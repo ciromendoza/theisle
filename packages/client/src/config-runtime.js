@@ -13,10 +13,10 @@ import { ConfigStore, validateSchema } from '../../core/src/index.js';
 import { checkGameConfig } from '../../sim/src/index.js';
 
 /** Archivos de data/ que administra el runtime, en orden de carga inicial. */
-const FILES = ['sim', 'entity', 'species', 'curves', 'metabolism', 'foods', 'world', 'audio', 'render', 'atlas'];
+const FILES = ['sim', 'entity', 'species', 'curves', 'metabolism', 'foods', 'world', 'terrain', 'map', 'audio', 'render', 'atlas'];
 
 /** Archivos cuyo contenido alimenta las reglas semánticas del juego. */
-const GAME_FILES = ['entity', 'species', 'curves', 'metabolism', 'foods', 'world'];
+const GAME_FILES = ['entity', 'species', 'curves', 'metabolism', 'foods', 'world', 'terrain', 'map', 'sim'];
 
 /** @typedef {import('../../sim/src/curves.js').GameConfigs} GameConfigs */
 
@@ -119,6 +119,7 @@ function gameConfigsOf(state) {
   };
   const speciesRaw = raw('species');
   const foodsRaw = raw('foods');
+  const terrainRaw = raw('terrain');
   return {
     entity: raw('entity'),
     species: speciesRaw ? speciesRaw.species : undefined,
@@ -126,6 +127,9 @@ function gameConfigsOf(state) {
     metabolism: raw('metabolism'),
     foods: foodsRaw ? foodsRaw.foods : undefined,
     world: raw('world'),
+    terrain: terrainRaw ? terrainRaw.terrains : undefined,
+    map: raw('map'),
+    sim: raw('sim'),
   };
 }
 
@@ -159,8 +163,11 @@ async function loadWithRules(state, name) {
     if (name === 'metabolism') candidate.metabolism = parsed;
     if (name === 'foods') candidate.foods = parsed.foods;
     if (name === 'world') candidate.world = parsed;
+    if (name === 'terrain') candidate.terrain = parsed.terrains;
+    if (name === 'map') candidate.map = parsed;
+    if (name === 'sim') candidate.sim = parsed;
     const sem = checkGameConfig(candidate);
-    if (!sem.ok) return store.fail(sem.errors.map((e) => ({ path: e.path, message: e.message })));
+    if (!sem.ok) return store.fail(sem.errors.map((e) => ({ file: e.file, path: e.path, message: e.message })));
   }
   return store.applyText(text);
 }

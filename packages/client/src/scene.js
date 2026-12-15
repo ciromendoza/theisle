@@ -2,18 +2,24 @@
 /**
  * Escena: arma los batches desde el mundo y se los manda al Renderer. La
  * cámara sigue al jugador (posición interpolada entre posPrev y pos con el alfa
- * del loop fijo), el dino se dibuja con el sizeM y el color de su especie
- * según el growth (sin especie cargada no se dibuja: sin defaults escondidos),
- * los puntos de agua y los nodos de comida son círculos con su color de datos
- * (los agotados, atenuados con depletedNodeAlpha de render.json) y el beacon
- * es un círculo más. El orden de dibujo es: rects, círculos, sprites.
+ * del loop fijo), el terreno se dibuja como celdas de su color (solo las
+ * visibles según la cámara y el viewport; el lote se reconstruye cada frame,
+ * sin caché) antes del resto, el dino se dibuja con el sizeM y el color de su
+ * especie según el growth (sin especie cargada no se dibuja: sin defaults
+ * escondidos), los puntos de agua y los nodos de comida son círculos con su
+ * color de datos (los agotados, atenuados con depletedNodeAlpha de
+ * render.json) y el beacon es un círculo más. El orden de dibujo es: rects
+ * (terreno y dino), círculos, sprites.
  */
 
-import { statAt } from '../../sim/src/index.js';
+import { statAt, cellColAt, cellRowAt } from '../../sim/src/index.js';
 
 /** @typedef {import('../../core/src/types.js').World} World */
+/** @typedef {import('../../core/src/types.js').RectItem} RectItem */
+/** @typedef {import('../../core/src/types.js').Camera} Camera */
 /** @typedef {import('../../sim/src/curves.js').GameConfigs} GameConfigs */
 /** @typedef {import('../../sim/src/food-nodes.js').FoodNodes} FoodNodes */
+/** @typedef {import('../../sim/src/terrain-grid.js').TerrainGrid} TerrainGrid */
 /** @typedef {import('../../core/src/types.js').AudioConfig} AudioConfig */
 /** @typedef {import('./renderer.js').RenderSettings} RenderSettings */
 /** @typedef {import('./renderer.js').Atlas} Atlas */
@@ -28,10 +34,55 @@ import { statAt } from '../../sim/src/index.js';
  * @property {() => number} getPlayerGrowth
  * @property {() => GameConfigs} getGameConfigs
  * @property {() => FoodNodes} getFoodNodes
+ * @property {() => TerrainGrid | null} getGrid
  * @property {() => RenderSettings} getRenderConfig
  * @property {() => AudioConfig} getAudioConfig
  * @property {() => Atlas} getAtlas
  */
+
+/**
+ * Rango de celdas visibles para una cámara y un viewport (culling): las
+ * celdas cuyo rect se cruza con el viewport en metros, recortado a la grilla.
+ * @param {TerrainGrid} grid
+ * @param {Camera} camera
+ * @param {{ widthPx: number, heightPx: number }} viewport
+ * @returns {{ col0: number, col1: number, row0: number, row1: number }}
+ */
+export function visibleCellRange(grid, camera, viewport) {
+  const halfW = viewport.widthPx / (2 * camera.pixelsPerMeter);
+  const halfH = viewport.heightPx / (2 * camera.pixelsPerMeter);
+  return {
+    col0: Math.max(0, cellColAt(grid, camera.xM - halfW)),
+    col1: Math.min(grid.cols - 1, cellColAt(grid, camera.xM + halfW)),
+    row0: Math.max(0, cellRowAt(grid, camera.yM - halfH)),
+    row1: Math.min(grid.rows - 1, cellRowAt(grid, camera.yM + halfH)),
+  };
+}
+
+/**
+ * Rects de las celdas del rango con el color de su tipo de terreno.
+ * @param {TerrainGrid} grid
+ * @param {{ col0: number, col1: number, row0: number, row1: number }} range
+ * @returns {RectItem[]}
+ */
+function terrainRectsOf(grid, range) {
+  /** @type {RectItem[]} */
+  const rects = [];
+  const size = grid.cellSizeM;
+  for (let r = range.row0; r <= range.row1; r += 1) {
+    for (let c = range.col0; c <= range.col1; c += 1) {
+      const type = grid.types[grid.ids[r * grid.cols + c]];
+      rects.push({
+        xM: grid.originM[0] + (c + 0.5) * size,
+        yM: grid.originM[1] + (r + 0.5) * size,
+        wM: size,
+        hM: size,
+        color: type.color,
+      });
+    }
+  }
+  return rects;
+}
 
 /**
  * Sprite de prueba (andamiaje provisorio): nombre y posición vienen de
@@ -128,16 +179,17 @@ function worldCirclesOf({ getGameConfigs, getFoodNodes }, depletedAlpha) {
  * @param {SceneOptions} options
  */
 export function createScene({
-  world, playerEntity, getPlayerGrowth, getGameConfigs, getFoodNodes,
+  world, playerEntity, getPlayerGrowth, getGameConfigs, getFoodNodes, getGrid,
   getRenderConfig, getAudioConfig, getAtlas,
 }) {
   return {
     /**
      * Dibuja el frame con la interpolación `alpha` y devuelve la posición
-     * interpolada del jugador (para el oyente de audio).
+     * interpolada del jugador (para el oyente de audio) y las celdas de
+     * terreno dibujadas (para el overlay).
      * @param {Renderer} renderer
      * @param {number} alpha
-     * @returns {{ xM: number, yM: number }}
+     * @returns {{ xM: number, yM: number, cellsDrawn: number }}
      */
     render(renderer, alpha) {
       const { pos, posPrev } = world.components;
@@ -147,8 +199,14 @@ export function createScene({
       const rc = getRenderConfig();
       const camera = { xM, yM, pixelsPerMeter: rc.pixelsPerMeter, backgroundColor: rc.backgroundColor };
       const look = playerLookOf(getGameConfigs, getPlayerGrowth());
+      const grid = getGrid();
+      const rects = grid
+        ? terrainRectsOf(grid, visibleCellRange(grid, camera, renderer.getViewport()))
+        : [];
+      const cellsDrawn = rects.length;
+      if (look) rects.push({ xM, yM, wM: look.sizeM, hM: look.sizeM, color: look.color });
       renderer.begin(camera);
-      if (look) renderer.drawRects([{ xM, yM, wM: look.sizeM, hM: look.sizeM, color: look.color }]);
+      if (rects.length > 0) renderer.drawRects(rects);
       const beacon = getAudioConfig().events.beacon;
       renderer.drawCircles([
         ...worldCirclesOf({ getGameConfigs, getFoodNodes }, rc.depletedNodeAlpha),
@@ -156,7 +214,7 @@ export function createScene({
       ]);
       renderer.drawSprites(testSpriteOf({ getRenderConfig, getAtlas }));
       renderer.end();
-      return { xM, yM };
+      return { xM, yM, cellsDrawn };
     },
   };
 }

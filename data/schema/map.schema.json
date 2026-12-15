@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "map.json — mapa de celdas con terreno",
+  "description": "Grilla de caracteres; cada carácter es un tipo de terrain.json. originM es la esquina superior izquierda en metros (y crece hacia abajo). Rectangular: todas las filas del mismo largo, al menos una fila (lo valida config-rules). Los números son marcadores a calibrar.",
+  "type": "object",
+  "required": ["version", "cellSizeM", "originM", "rows"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Versión del formato de este archivo."
+    },
+    "cellSizeM": {
+      "type": "number",
+      "description": "Tamaño de la celda en metros (> 0 lo valida config-rules)."
+    },
+    "originM": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Esquina superior izquierda del mapa [x, y] en metros."
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Filas de caracteres, de arriba hacia abajo (todas del mismo largo lo valida config-rules)."
+    }
+  }
+}

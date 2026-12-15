@@ -1,0 +1,11 @@
+{
+  "$schema": "./schema/terrain.schema.json",
+  "version": 1,
+  "terrains": {
+    ".": { "name": "pasto", "color": "#4a7c4f", "walkable": true, "speedMultiplier": 1 },
+    ",": { "name": "tierra", "color": "#8a6f4d", "walkable": true, "speedMultiplier": 1 },
+    "~": { "name": "agua profunda", "color": "#1e4d6b", "walkable": false, "speedMultiplier": 1 },
+    "#": { "name": "roca", "color": "#6b7280", "walkable": false, "speedMultiplier": 1 },
+    "m": { "name": "barro", "color": "#7a5c3e", "walkable": true, "speedMultiplier": 0.6 }
+  }
+}

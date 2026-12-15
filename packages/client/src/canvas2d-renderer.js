@@ -118,6 +118,10 @@ export function createCanvas2DRenderer(canvas, { getRenderConfig, atlas }) {
     end: () => {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     },
+    getViewport: () => ({
+      widthPx: canvas.clientWidth || canvas.width,
+      heightPx: canvas.clientHeight || canvas.height,
+    }),
     getStats: () => ({ renderer: 'canvas2d', sprites: frame.sprites, drawCalls: frame.drawCalls }),
   };
 }

@@ -16,6 +16,7 @@ import {
   createMetabolismSystem,
   createGrowthSystem,
   createSpeciesRegistry,
+  createTerrainState,
   spawnDino,
   componentsOf,
 } from '../../sim/src/index.js';
@@ -99,8 +100,9 @@ function spawnPlayer(runtime, world, registry, player) {
  * @param {World} world
  * @param {number} player
  * @param {import('../../sim/src/food-nodes.js').FoodNodes} foodNodes
+ * @param {() => import('../../sim/src/terrain-grid.js').TerrainGrid | null} getGrid
  */
-function outputOf(runtime, overlayRoot, atlas, world, player, foodNodes) {
+function outputOf(runtime, overlayRoot, atlas, world, player, foodNodes, getGrid) {
   const getGameConfigs = () => runtime.getConfigs();
   return {
     hud: createHud(),
@@ -110,6 +112,7 @@ function outputOf(runtime, overlayRoot, atlas, world, player, foodNodes) {
       getPlayerGrowth: () => componentsOf(world).growth[player],
       getGameConfigs,
       getFoodNodes: () => foodNodes,
+      getGrid,
       getRenderConfig: () => runtime.get('render'),
       getAudioConfig: () => runtime.get('audio'),
       getAtlas: () => atlas,
@@ -135,8 +138,9 @@ export function setupGame(runtime, overlayRoot, atlas) {
   const cfgs0 = runtime.getConfigs();
   syncFoodNodes(foodNodes, cfgs0.world, cfgs0.foods);
   const getGameConfigs = () => runtime.getConfigs();
+  const getGrid = createTerrainState(getGameConfigs);
   const interact = createInteractSystem(getGameConfigs, foodNodes);
-  const movement = createMovementSystem(getGameConfigs);
+  const movement = createMovementSystem(getGameConfigs, getGrid);
   const metabolism = createMetabolismSystem(getGameConfigs);
   const growth = createGrowthSystem(getGameConfigs);
   /** @type {FrameStats} */
@@ -153,6 +157,6 @@ export function setupGame(runtime, overlayRoot, atlas) {
   return {
     runtime, world, player, input, loop, stats, registry, foodNodes,
     spawn: () => spawnPlayer(runtime, world, registry, player),
-    ...outputOf(runtime, overlayRoot, atlas, world, player, foodNodes),
+    ...outputOf(runtime, overlayRoot, atlas, world, player, foodNodes, getGrid),
   };
 }

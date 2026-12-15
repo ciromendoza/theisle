@@ -37,7 +37,7 @@ export function validateSchema(value, schema) {
  */
 export function formatErrors(fileName, errors) {
   return errors
-    .map((e) => `${fileName}${e.path ? ' -> ' + e.path : ''}: ${e.message}`)
+    .map((e) => `${e.file ?? fileName}${e.path ? ' -> ' + e.path : ''}: ${e.message}`)
     .join('\n');
 }
 

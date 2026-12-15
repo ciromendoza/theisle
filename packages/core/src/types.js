@@ -112,6 +112,7 @@
  * @typedef {Object} SchemaError
  * @property {string} path Ruta del campo, p. ej. "events.beacon.gain" o "posM[1]".
  * @property {string} message Motivo del error.
+ * @property {string} [file] Archivo propio del error (opcional; si falta se usa el del store).
  */
 
 /**

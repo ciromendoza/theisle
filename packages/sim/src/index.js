@@ -14,6 +14,17 @@ export { checkGameConfig } from './config-rules.js';
 export { createFoodNodes, syncFoodNodes, tickFoodNodes } from './food-nodes.js';
 export { nearestInteractable, createInteractSystem } from './interact.js';
 export {
+  createTerrainGrid,
+  createTerrainState,
+  minClearance,
+  terrainAt,
+  isWalkableAt,
+  speedMultiplierAt,
+  cellColAt,
+  cellRowAt,
+  reachableCells,
+} from './terrain-grid.js';
+export {
   createSpeciesRegistry,
   ensureDinoComponents,
   componentsOf,

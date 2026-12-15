@@ -77,8 +77,8 @@ export function startFrameLoop(session) {
     const t0 = performance.now();
     const result = loop.advance(intervalMs / 1000);
     stats.simMs = performance.now() - t0;
-    const listener = scene.render(session.bundle.renderer, result.alpha);
-    audio.setListener(listener);
+    const view = scene.render(session.bundle.renderer, result.alpha);
+    audio.setListener(view);
     drawHud(hud, hudStateOf(game), game.runtime.get('render').hud.lowRatio, hintOf(game));
     const s = session.bundle.renderer.getStats();
     overlay.update({
@@ -89,6 +89,7 @@ export function startFrameLoop(session) {
       renderer: s.renderer,
       sprites: s.sprites,
       drawCalls: s.drawCalls,
+      cellsDrawn: view.cellsDrawn,
       notice: session.bundle.notice,
     });
     requestAnimationFrame(frame);

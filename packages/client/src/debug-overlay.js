@@ -1,8 +1,9 @@
 // @ts-check
 /**
  * Overlay de depuración: ms por frame, ms de simulación, FPS, errores de
- * config, el renderer activo con sus sprites y draw calls por frame, y los
- * avisos (respaldo de WebGL2 o log del driver de shaders).
+ * config, el renderer activo con sus sprites y draw calls por frame, las
+ * celdas de terreno dibujadas por frame, y los avisos (respaldo de WebGL2 o
+ * log del driver de shaders).
  */
 
 /**
@@ -14,6 +15,7 @@
  * @property {string} [renderer]
  * @property {number} [sprites]
  * @property {number} [drawCalls]
+ * @property {number} [cellsDrawn]
  * @property {string | null} [notice]
  */
 
@@ -32,6 +34,9 @@ export function createDebugOverlay({ root }) {
       ];
       if (stats.renderer !== undefined) {
         lines.push(`${stats.renderer}  |  sprites ${stats.sprites ?? 0}  |  draws ${stats.drawCalls ?? 0}`);
+      }
+      if (stats.cellsDrawn !== undefined) {
+        lines.push(`celdas ${stats.cellsDrawn}`);
       }
       if (stats.notice) {
         lines.push(...stats.notice.split('\n').map((line) => `aviso: ${line}`));

@@ -39,6 +39,21 @@
  */
 
 /**
+ * @typedef {Object} TerrainType
+ * @property {string} name
+ * @property {string} color Color CSS de la celda (hex).
+ * @property {boolean} walkable
+ * @property {number} speedMultiplier
+ */
+
+/**
+ * @typedef {Object} MapConfig
+ * @property {number} cellSizeM Tamaño de celda en metros.
+ * @property {number[]} originM Esquina superior izquierda [x, y] en metros.
+ * @property {string[]} rows Filas de caracteres (rectangulares).
+ */
+
+/**
  * @typedef {Object} WorldConfig
  * @property {{ posM: number[] }} spawn Posición de aparición del dino [x, y] en metros.
  * @property {{ requireStill: boolean, drinkPerSec: number }} interaction
@@ -72,6 +87,9 @@
  * @property {MetabolismConfig} [metabolism]
  * @property {Record<string, FoodTypeConfig>} [foods]
  * @property {WorldConfig} [world]
+ * @property {Record<string, TerrainType>} [terrain]
+ * @property {MapConfig} [map]
+ * @property {import('../../core/src/types.js').SimConfig} [sim]
  */
 
 /**

@@ -61,6 +61,7 @@
  * @property {(batch: CircleItem[]) => void} drawCircles Dibuja un lote de círculos.
  * @property {(batch: SpriteItem[]) => void} drawSprites Dibuja un lote de sprites del atlas.
  * @property {() => void} end Presenta el frame.
+ * @property {() => { widthPx: number, heightPx: number }} getViewport Tamaño del canvas en píxeles CSS (para el culling).
  * @property {() => RenderStats} getStats Estadísticas del último frame.
  */
 
@@ -79,7 +80,7 @@ export function cappedDevicePixelRatio(maxDevicePixelRatio) {
  * @returns {void}
  */
 export function assertRenderer(renderer) {
-  for (const method of ['begin', 'drawRects', 'drawCircles', 'drawSprites', 'end', 'getStats']) {
+  for (const method of ['begin', 'drawRects', 'drawCircles', 'drawSprites', 'end', 'getViewport', 'getStats']) {
     if (typeof renderer?.[method] !== 'function') {
       throw new Error(`el renderer no implementa ${method}()`);
     }

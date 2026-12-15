@@ -8,9 +8,10 @@ Estado actual del repositorio. Lo que todavía no existe se marca **pendiente**.
   (xorshift), validador de JSON Schema (subconjunto) y `ConfigStore`. No
   importa nada externo.
 - `packages/sim` — simulación headless y determinista sobre core: loop de paso
-  fijo, curvas y stats por growth, nodos de comida, interacción (beber/comer),
-  movimiento, metabolismo, crecimiento y reglas semánticas (`config-rules`).
-  Depende solo de `core`.
+  fijo, curvas y stats por growth, grilla de terreno con colisión por ejes y
+  velocidad por celda (`terrain-grid.js`, `movement.js`), nodos de comida,
+  interacción (beber/comer), metabolismo, crecimiento y reglas semánticas
+  (`config-rules.js`, `map-rules.js`). Depende solo de `core`.
 - `packages/client` — navegador: input, renderers (WebGL2 propio con respaldo
   Canvas 2D), escena, HUD, audio posicional, config en caliente y orquestación
   (`game.js` cablea el juego, `boot.js` arranca, `frame-loop.js` dibuja).
@@ -36,6 +37,8 @@ semánticas (ver «Validación»).
 | `metabolism.json` | Multiplicadores por actividad, daño por hambre/sed, stamina. |
 | `foods.json` | Tipos de comida: dietas, unidades, hambre por unidad, consumo, reaparición, radio y color. |
 | `world.json` | Posición de aparición (`spawn`), interacción (beber, quieto o no), puntos de agua y nodos de comida. |
+| `terrain.json` | Tipos de terreno por carácter: nombre, color, si es caminable y multiplicador de velocidad. |
+| `map.json` | Mapa de celdas: `cellSizeM`, `originM` (esquina superior izquierda) y filas de caracteres (rectangulares). |
 | `audio.json` | Voces, listener, eventos (fuentes), curva y parámetros de atenuación/paneo. |
 | `sim.json` | Frecuencia de tick y pasos máximos por frame. |
 | `render.json` | Renderer, píxeles por metro, colores de beacon/fondo, devicePixelRatio máximo, instancias por lote, sprite de prueba, umbral del HUD y alfa de nodo agotado. |
@@ -46,7 +49,10 @@ semánticas (ver «Validación»).
 `interacción → movimiento → metabolismo → crecimiento`, un tick de `sim.json`
 por paso del loop fijo (`game.js` define el orden; `sim` expone los sistemas).
 El dino muerto no interactúa ni se mueve; beber o come cuenta como `rest`
-para el metabolismo.
+para el metabolismo. El movimiento usa la grilla de terreno: colisión de un
+círculo (radio sizeM/2) por ejes separados y velocidad multiplicada por la
+celda bajo el dino; la colisión solo impide entrar (el dino dentro de una
+celda bloqueada puede salir).
 
 ## Hot reload
 
@@ -64,10 +70,14 @@ posición de spawn nueva solo cuenta en el próximo spawn.
   `properties`, `additionalProperties`, `items`, `minItems`/`maxItems`,
   `enum`, `minimum`/`maximum`, `default` y `required` (un campo con `default`
   no va en `required`). Aplica defaults anidados y devuelve errores con ruta.
-- `sim/config-rules.js` — reglas que el esquema no expresa (min ≤ max,
-  etapas, curvas, dietas del enum, campos positivos, ids únicos, comidas
-  existentes, especie del jugador). Errores con `file`, `path` y `message`;
-  el runtime los formatea `archivo -> ruta: mensaje`.
+- `sim/config-rules.js` y `sim/map-rules.js` — reglas que el esquema no
+  expresa (min ≤ max, etapas, curvas, dietas del enum, campos positivos, ids
+  únicos, comidas existentes, especie del jugador; claves de terreno de un
+  carácter, filas rectangulares, caracteres del mapa existentes, objetos
+  dentro del mapa sobre celda caminable y alcanzables desde el spawn por
+  celdas caminables —ignora el tamaño del dino—, desplazamiento por tick <
+  cellSizeM/2). Errores con `file`, `path` y `message`; el runtime los
+  formatea `archivo -> ruta: mensaje`.
 
 ## Convenciones
 

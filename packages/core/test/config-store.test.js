@@ -90,3 +90,14 @@ test('una recarga invalida conserva la ultima config valida y expone el error', 
   assert.match(store.lastError.message, /speedMps/);
   assert.strictEqual(seen.length, 1);
 });
+
+test('fail con file propio por error usa ese archivo en el mensaje', () => {
+  const store = new ConfigStore({ fileName: 'map.json', schema: { type: 'object' }, read: async () => '{}' });
+  assert.throws(
+    () => store.fail([{ file: 'world.json', path: 'spawn.posM', message: 'fuera del mapa' }]),
+    (error) => {
+      assert.match(error.message, /world\.json -> spawn\.posM: fuera del mapa/);
+      return true;
+    },
+  );
+});

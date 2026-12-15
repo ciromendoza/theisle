@@ -1,0 +1,173 @@
+// @ts-check
+/**
+ * Fixtures compartidos de config-runtime.test.js (cuerpos de data/ válidos
+ * y dobles de fetch/EventSource).
+ */
+/** Doble de EventSource que registra handlers y respeta close(). */
+export function createFakeSource() {
+  /** @type {Map<string, Array<(e: any) => void>>} */
+  const handlers = new Map();
+  return {
+    closed: false,
+    addEventListener(type, cb) {
+      handlers.set(type, [...(handlers.get(type) ?? []), cb]);
+    },
+    close() {
+      this.closed = true;
+    },
+    emit(type, data) {
+      if (this.closed) return;
+      for (const cb of handlers.get(type) ?? []) cb({ data });
+    },
+  };
+}
+
+/**
+ * fetch falso: esquemas mínimos y configs válidas para las cinco configs.
+ * @param {string[]} calls
+ */
+export function createFakeFetch(calls) {
+  /** @type {typeof fetch} */
+  const fakeFetch = (input) => {
+    calls.push(String(input));
+    const url = String(input);
+    const body = url.includes('/schema/')
+      ? '{"type":"object"}'
+      : url.endsWith('data/map.json')
+        ? '{"version":1,"cellSizeM":4,"originM":[0,0],"rows":["."]}'
+        : '{"version":1}';
+    return Promise.resolve(/** @type {Response} */ (/** @type {unknown} */ ({
+      ok: true,
+      status: 200,
+      text: async () => body,
+    })));
+  };
+  return fakeFetch;
+}
+
+/** Especie válida de prueba. */
+export function validSpecies() {
+  return {
+    diet: 'carnivore',
+    stages: [
+      { name: 'cria', fromGrowth: 0 },
+      { name: 'juvenil', fromGrowth: 0.25 },
+      { name: 'adulto', fromGrowth: 0.75 },
+    ],
+    growth: { timeToAdultSec: 60 },
+    stats: {
+      health: { min: 10, max: 20 }, stamina: { min: 10, max: 20 },
+      speedWalk: { min: 1, max: 2 }, speedRun: { min: 2, max: 4 },
+      mass: { min: 1, max: 2 }, sizeM: { min: 1, max: 2 },
+    },
+    metabolism: {
+      hungerCapacity: { min: 100, max: 200 }, thirstCapacity: { min: 100, max: 200 },
+      hungerDrainPerSec: { min: 2, max: 4 }, thirstDrainPerSec: { min: 2, max: 4 },
+    },
+    color: '#4fd1c5',
+  };
+}
+
+/**
+ * Cuerpos de data/ válidos por nombre de archivo.
+ * @returns {Record<string, any>}
+ */
+export function validBodies() {
+  return {
+    entity: { version: 1, species: 'carnivoro_a', startGrowth: 0 },
+    species: { version: 1, species: { carnivoro_a: validSpecies() } },
+    curves: { version: 1, curves: { linear: [[0, 0], [1, 1]] } },
+    metabolism: {
+      version: 1,
+      multipliers: {
+        hunger: { rest: 0.5, walk: 1, run: 2 },
+        thirst: { rest: 0.5, walk: 1, run: 2 },
+      },
+      hungerDamagePerSec: 1,
+      thirstDamagePerSec: 1,
+      stamina: {
+        runDrainPerSec: 10, regenPerSecRest: 4,
+        regenPerSecWalk: 2, runResumeRatio: 0.25,
+      },
+    },
+    sim: { version: 1 },
+    foods: validFoodsBody(),
+    world: validWorldBody(),
+    terrain: validTerrainBody(),
+    map: validMapBody(),
+    audio: { version: 1 },
+    render: { version: 1 },
+    atlas: { version: 1 },
+  };
+}
+
+/** Foods válido de prueba. */
+function validFoodsBody() {
+  return {
+    version: 1,
+    foods: {
+      fern: {
+        diets: ['herbivore'], amount: 6, hungerPerAmount: 12,
+        eatPerSec: 2, respawnSec: 20, interactRadiusM: 1.5, color: '#4ade80',
+      },
+      carcass_test: {
+        diets: ['carnivore'], amount: 8, hungerPerAmount: 10,
+        eatPerSec: 2, respawnSec: 25, interactRadiusM: 1.5, color: '#b0563f',
+      },
+    },
+  };
+}
+
+/** World válido de prueba. */
+function validWorldBody() {
+  return {
+    version: 1,
+    spawn: { posM: [0, 0] },
+    interaction: { requireStill: true, drinkPerSec: 25 },
+    waterPoints: [{ id: 'water_a', posM: [2, 0], interactRadiusM: 2.5, color: '#38bdf8' }],
+    foodNodes: [
+      { id: 'fern_1', food: 'fern', posM: [4, -6] },
+      { id: 'carcass_1', food: 'carcass_test', posM: [-5, 4] },
+    ],
+  };
+}
+
+/** Terrain válido de prueba. */
+function validTerrainBody() {
+  return {
+    version: 1,
+    terrains: {
+      '.': { name: 'pasto', color: '#4ade80', walkable: true, speedMultiplier: 1 },
+      '#': { name: 'roca', color: '#666666', walkable: false, speedMultiplier: 1 },
+    },
+  };
+}
+
+/** Map válido de prueba (8×8, celdas de 4 m, borde de roca). */
+function validMapBody() {
+  return {
+    version: 1,
+    cellSizeM: 4,
+    originM: [-16, -16],
+    rows: ['########', '#......#', '#......#', '#......#', '#......#', '#......#', '#......#', '########'],
+  };
+}
+
+/**
+ * fetch falso con cuerpos por archivo, mutables para simular hot reload.
+ * @param {Record<string, any>} bodies
+ * @returns {typeof fetch}
+ */
+export function createDataFetch(bodies) {
+  return /** @type {typeof fetch} */ ((input) => {
+    const url = String(input);
+    const body = url.includes('/schema/')
+      ? '{"type":"object"}'
+      : JSON.stringify(bodies[url.replace(/^.*data\//, '').replace(/\.json$/, '')] ?? { version: 1 });
+    return Promise.resolve(/** @type {Response} */ (/** @type {unknown} */ ({
+      ok: true,
+      status: 200,
+      text: async () => body,
+    })));
+  });
+}

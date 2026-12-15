@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "terrain.json — tipos de terreno por carácter",
+  "description": "Cada clave es un carácter del mapa (exactamente un carácter, lo valida config-rules) y su valor, el tipo de terreno. Los números son marcadores a calibrar.",
+  "type": "object",
+  "required": ["version", "terrains"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Versión del formato de este archivo."
+    },
+    "terrains": {
+      "type": "object",
+      "description": "Mapa carácter -> tipo de terreno.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["name", "color"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Nombre del terreno."
+          },
+          "color": {
+            "type": "string",
+            "description": "Color CSS del terreno (hex), para dibujar la celda."
+          },
+          "walkable": {
+            "type": "boolean",
+            "default": true,
+            "description": "Si es false, el dino no puede entrar ni pasar por la celda."
+          },
+          "speedMultiplier": {
+            "type": "number",
+            "default": 1,
+            "description": "Multiplicador de velocidad sobre la celda (> 0 lo valida config-rules)."
+          }
+        }
+      }
+    }
+  }
+}

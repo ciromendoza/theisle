@@ -4,10 +4,13 @@
  * esquemas no puede expresar): min <= max en cada par, etapas desde 0 y
  * estrictamente ascendentes, curvas nombradas existentes, tablas de curvas
  * bien formadas (x en [0, 1], estrictamente ascendente, primer x = 0 y último
- * x = 1) y que la especie del jugador exista. Cada error indica archivo, ruta
- * y motivo. Los chequeos se aplican sobre los archivos presentes: la config
- * puede llegar por partes (la carga inicial hace un chequeo final completo).
+ * x = 1), que la especie del jugador exista y las reglas de terreno/mapa
+ * (map-rules.js). Cada error indica archivo, ruta y motivo. Los chequeos se
+ * aplican sobre los archivos presentes: la config puede llegar por partes
+ * (la carga inicial hace un chequeo final completo).
  */
+
+import { checkMapRules } from './map-rules.js';
 
 /** @typedef {import('./curves.js').SpeciesConfig} SpeciesConfig */
 /** @typedef {import('./curves.js').GameConfigs} GameConfigs */
@@ -64,6 +67,7 @@ export function checkGameConfig(configs) {
   }
   if (configs.foods) checkFoods(configs.foods, errors);
   if (configs.world) checkWorld(configs.world, configs.foods, errors);
+  checkMapRules(configs, errors);
   return { ok: errors.length === 0, errors };
 }
 
