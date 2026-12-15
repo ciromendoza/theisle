@@ -8,7 +8,7 @@
  * parámetro (requestAnimationFrame).
  */
 
-import { componentsOf, stageOf, nearestInteractable } from '../../sim/src/index.js';
+import { componentsOf, stageOf, nearestInteractable, formatClock, timeOfDayToClock } from '../../sim/src/index.js';
 import { drawHud } from './hud.js';
 
 /** @typedef {import('./game.js').Game} Game */
@@ -25,6 +25,8 @@ function hudStateOf(game) {
   const c = componentsOf(world);
   const cfgs = runtime.getConfigs();
   const sp = cfgs.species && cfgs.entity ? cfgs.species[cfgs.entity.species] : undefined;
+  const dn = cfgs.daynight;
+  const light = game.getDaylight();
   return {
     health: c.health[player], maxHealth: c.maxHealth[player],
     stamina: c.stamina[player], maxStamina: c.maxStamina[player],
@@ -33,6 +35,10 @@ function hudStateOf(game) {
     growth: c.growth[player],
     stage: sp ? stageOf(sp.stages, c.growth[player]) : '',
     isDead: c.isDead[player] === 1,
+    clock: dn && typeof dn.hourAtZero === 'number'
+      ? formatClock(timeOfDayToClock(game.dayClock.timeOfDay, dn.hourAtZero))
+      : '',
+    phaseName: light ? light.phaseName : '',
   };
 }
 
@@ -90,6 +96,7 @@ export function startFrameLoop(session) {
       sprites: s.sprites,
       drawCalls: s.drawCalls,
       cellsDrawn: view.cellsDrawn,
+      timeOfDay: game.dayClock.timeOfDay,
       notice: session.bundle.notice,
     });
     requestAnimationFrame(frame);

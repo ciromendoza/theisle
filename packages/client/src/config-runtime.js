@@ -13,10 +13,10 @@ import { ConfigStore, validateSchema } from '../../core/src/index.js';
 import { checkGameConfig } from '../../sim/src/index.js';
 
 /** Archivos de data/ que administra el runtime, en orden de carga inicial. */
-const FILES = ['sim', 'entity', 'species', 'curves', 'metabolism', 'foods', 'world', 'terrain', 'map', 'audio', 'render', 'atlas'];
+const FILES = ['sim', 'entity', 'species', 'curves', 'metabolism', 'foods', 'world', 'terrain', 'map', 'daynight', 'audio', 'render', 'atlas'];
 
 /** Archivos cuyo contenido alimenta las reglas semánticas del juego. */
-const GAME_FILES = ['entity', 'species', 'curves', 'metabolism', 'foods', 'world', 'terrain', 'map', 'sim'];
+const GAME_FILES = ['entity', 'species', 'curves', 'metabolism', 'foods', 'world', 'terrain', 'map', 'daynight', 'sim'];
 
 /** @typedef {import('../../sim/src/curves.js').GameConfigs} GameConfigs */
 
@@ -129,6 +129,7 @@ function gameConfigsOf(state) {
     world: raw('world'),
     terrain: terrainRaw ? terrainRaw.terrains : undefined,
     map: raw('map'),
+    daynight: raw('daynight'),
     sim: raw('sim'),
   };
 }
@@ -165,6 +166,7 @@ async function loadWithRules(state, name) {
     if (name === 'world') candidate.world = parsed;
     if (name === 'terrain') candidate.terrain = parsed.terrains;
     if (name === 'map') candidate.map = parsed;
+    if (name === 'daynight') candidate.daynight = parsed;
     if (name === 'sim') candidate.sim = parsed;
     const sem = checkGameConfig(candidate);
     if (!sem.ok) return store.fail(sem.errors.map((e) => ({ file: e.file, path: e.path, message: e.message })));

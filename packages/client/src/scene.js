@@ -5,11 +5,14 @@
  * del loop fijo), el terreno se dibuja como celdas de su color (solo las
  * visibles según la cámara y el viewport; el lote se reconstruye cada frame,
  * sin caché) antes del resto, el dino se dibuja con el sizeM y el color de su
- * especie según el growth (sin especie cargada no se dibuja: sin defaults
- * escondidos), los puntos de agua y los nodos de comida son círculos con su
- * color de datos (los agotados, atenuados con depletedNodeAlpha de
- * render.json) y el beacon es un círculo más. El orden de dibujo es: rects
- * (terreno y dino), círculos, sprites.
+ * especie según el growth (continuo, leídos de `species.json`; sin especie
+ * cargada no se dibuja, sin fallback escondido), los puntos de agua y los
+ * nodos de comida son círculos con su color de datos (los agotados, atenuados
+ * con depletedNodeAlpha de `render.json`), más el beacon como círculo y el
+ * sprite de prueba. Por último, si el tinte de día/noche tiene alpha > 0, un
+ * rect que cubre el viewport lo tiñe encima de todo (el HUD en DOM no se
+ * tiñe). El orden de dibujo es: rects (terreno y dino), círculos, sprites,
+ * rect de tinte.
  */
 
 import { statAt, cellColAt, cellRowAt } from '../../sim/src/index.js';
@@ -35,10 +38,26 @@ import { statAt, cellColAt, cellRowAt } from '../../sim/src/index.js';
  * @property {() => GameConfigs} getGameConfigs
  * @property {() => FoodNodes} getFoodNodes
  * @property {() => TerrainGrid | null} getGrid
+ * @property {() => { color: string, alpha: number, phaseName: string } | null} getDaylight Tinte de día/noche muestreado (null = sin tinte).
  * @property {() => RenderSettings} getRenderConfig
  * @property {() => AudioConfig} getAudioConfig
  * @property {() => Atlas} getAtlas
  */
+
+/**
+ * Rect que cubre el viewport visible para una cámara (función pura).
+ * @param {Camera} camera
+ * @param {{ widthPx: number, heightPx: number }} viewport
+ * @returns {{ xM: number, yM: number, wM: number, hM: number }}
+ */
+export function tintRectOf(camera, viewport) {
+  return {
+    xM: camera.xM,
+    yM: camera.yM,
+    wM: viewport.widthPx / camera.pixelsPerMeter,
+    hM: viewport.heightPx / camera.pixelsPerMeter,
+  };
+}
 
 /**
  * Rango de celdas visibles para una cámara y un viewport (culling): las
@@ -176,10 +195,27 @@ function worldCirclesOf({ getGameConfigs, getFoodNodes }, depletedAlpha) {
 }
 
 /**
+ * Posición interpolada del jugador y la cámara que lo sigue.
+ * @param {World} world
+ * @param {number} playerEntity
+ * @param {number} alpha
+ * @param {RenderSettings} rc
+ * @returns {{ camera: Camera, xM: number, yM: number }}
+ */
+function cameraOf(world, playerEntity, alpha, rc) {
+  const { pos, posPrev } = world.components;
+  const i = playerEntity * 2;
+  const xM = posPrev[i] + (pos[i] - posPrev[i]) * alpha;
+  const yM = posPrev[i + 1] + (pos[i + 1] - posPrev[i + 1]) * alpha;
+  const camera = { xM, yM, pixelsPerMeter: rc.pixelsPerMeter, backgroundColor: rc.backgroundColor };
+  return { camera, xM, yM };
+}
+
+/**
  * @param {SceneOptions} options
  */
 export function createScene({
-  world, playerEntity, getPlayerGrowth, getGameConfigs, getFoodNodes, getGrid,
+  world, playerEntity, getPlayerGrowth, getGameConfigs, getFoodNodes, getGrid, getDaylight,
   getRenderConfig, getAudioConfig, getAtlas,
 }) {
   return {
@@ -192,12 +228,8 @@ export function createScene({
      * @returns {{ xM: number, yM: number, cellsDrawn: number }}
      */
     render(renderer, alpha) {
-      const { pos, posPrev } = world.components;
-      const i = playerEntity * 2;
-      const xM = posPrev[i] + (pos[i] - posPrev[i]) * alpha;
-      const yM = posPrev[i + 1] + (pos[i + 1] - posPrev[i + 1]) * alpha;
       const rc = getRenderConfig();
-      const camera = { xM, yM, pixelsPerMeter: rc.pixelsPerMeter, backgroundColor: rc.backgroundColor };
+      const { camera, xM, yM } = cameraOf(world, playerEntity, alpha, rc);
       const look = playerLookOf(getGameConfigs, getPlayerGrowth());
       const grid = getGrid();
       const rects = grid
@@ -213,6 +245,10 @@ export function createScene({
         { xM: beacon.posM[0], yM: beacon.posM[1], rM: rc.beaconRadiusM, color: rc.beaconColor },
       ]);
       renderer.drawSprites(testSpriteOf({ getRenderConfig, getAtlas }));
+      const light = getDaylight();
+      if (light && light.alpha > 0) {
+        renderer.drawRects([{ ...tintRectOf(camera, renderer.getViewport()), color: colorWithAlpha(light.color, light.alpha) }]);
+      }
       renderer.end();
       return { xM, yM, cellsDrawn };
     },

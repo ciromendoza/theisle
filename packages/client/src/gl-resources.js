@@ -11,13 +11,25 @@ import { INSTANCE_FLOATS } from './instance-batch.js';
 /** @typedef {import('./renderer.js').Atlas} Atlas */
 
 /**
- * Color CSS hex (#rgb o #rrggbb) a [r, g, b, a] en [0, 1]; si no se entiende, blanco.
+ * Color CSS (#rgb, #rrggbb, rgb() o rgba()) a [r, g, b, a] en [0, 1]; si no se
+ * entiende, blanco. rgba() da el soporte de alfa de los lotes (p. ej. el
+ * tinte de día/noche y depletedNodeAlpha) en WebGL2.
  * @param {string} css
  * @returns {[number, number, number, number]}
  */
 export function parseColor(css) {
-  const m = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(css.trim());
-  if (!m) return [1, 1, 1, 1];
+  const text = css.trim();
+  const m = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(text);
+  if (!m) {
+    const a = /^rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*(?:,\s*([0-9.]+)\s*)?\)$/.exec(text);
+    if (!a) return [1, 1, 1, 1];
+    return [
+      Math.min(1, Number(a[1]) / 255),
+      Math.min(1, Number(a[2]) / 255),
+      Math.min(1, Number(a[3]) / 255),
+      a[4] === undefined ? 1 : Math.min(1, Number(a[4])),
+    ];
+  }
   let hex = m[1];
   if (hex.length === 3) hex = `${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}`;
   return [

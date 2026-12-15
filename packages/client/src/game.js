@@ -17,6 +17,10 @@ import {
   createGrowthSystem,
   createSpeciesRegistry,
   createTerrainState,
+  createDayClock,
+  sampleLight,
+  timeOfDayToClock,
+  formatClock,
   spawnDino,
   componentsOf,
 } from '../../sim/src/index.js';
@@ -49,6 +53,8 @@ import { createHud } from './hud.js';
  * @property {FrameStats} stats
  * @property {SpeciesRegistry} registry
  * @property {import('../../sim/src/food-nodes.js').FoodNodes} foodNodes
+ * @property {{ timeOfDay: number, tick: (dt: number) => void }} dayClock
+ * @property {() => { color: string, alpha: number, phaseName: string } | null} getDaylight
  * @property {() => void} spawn
  * @property {ReturnType<typeof createHud>} hud
  * @property {ReturnType<typeof createScene>} scene
@@ -101,8 +107,9 @@ function spawnPlayer(runtime, world, registry, player) {
  * @param {number} player
  * @param {import('../../sim/src/food-nodes.js').FoodNodes} foodNodes
  * @param {() => import('../../sim/src/terrain-grid.js').TerrainGrid | null} getGrid
+ * @param {() => { color: string, alpha: number, phaseName: string } | null} getDaylight
  */
-function outputOf(runtime, overlayRoot, atlas, world, player, foodNodes, getGrid) {
+function outputOf(runtime, overlayRoot, atlas, world, player, foodNodes, getGrid, getDaylight) {
   const getGameConfigs = () => runtime.getConfigs();
   return {
     hud: createHud(),
@@ -113,6 +120,7 @@ function outputOf(runtime, overlayRoot, atlas, world, player, foodNodes, getGrid
       getGameConfigs,
       getFoodNodes: () => foodNodes,
       getGrid,
+      getDaylight,
       getRenderConfig: () => runtime.get('render'),
       getAudioConfig: () => runtime.get('audio'),
       getAtlas: () => atlas,
@@ -139,6 +147,11 @@ export function setupGame(runtime, overlayRoot, atlas) {
   syncFoodNodes(foodNodes, cfgs0.world, cfgs0.foods);
   const getGameConfigs = () => runtime.getConfigs();
   const getGrid = createTerrainState(getGameConfigs);
+  const dayClock = createDayClock(getGameConfigs);
+  const getDaylight = () => {
+    const dn = runtime.getConfigs().daynight;
+    return dn ? sampleLight(dayClock.timeOfDay, dn.keyframes) : null;
+  };
   const interact = createInteractSystem(getGameConfigs, foodNodes);
   const movement = createMovementSystem(getGameConfigs, getGrid);
   const metabolism = createMetabolismSystem(getGameConfigs);
@@ -151,12 +164,13 @@ export function setupGame(runtime, overlayRoot, atlas) {
       movement(world, dt);
       metabolism(world, dt);
       growth(world, dt);
+      dayClock.tick(dt);
     },
     simConfig: () => runtime.get('sim'),
   });
   return {
-    runtime, world, player, input, loop, stats, registry, foodNodes,
+    runtime, world, player, input, loop, stats, registry, foodNodes, dayClock, getDaylight,
     spawn: () => spawnPlayer(runtime, world, registry, player),
-    ...outputOf(runtime, overlayRoot, atlas, world, player, foodNodes, getGrid),
+    ...outputOf(runtime, overlayRoot, atlas, world, player, foodNodes, getGrid, getDaylight),
   };
 }

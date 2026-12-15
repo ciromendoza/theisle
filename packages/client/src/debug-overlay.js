@@ -2,8 +2,8 @@
 /**
  * Overlay de depuración: ms por frame, ms de simulación, FPS, errores de
  * config, el renderer activo con sus sprites y draw calls por frame, las
- * celdas de terreno dibujadas por frame, y los avisos (respaldo de WebGL2 o
- * log del driver de shaders).
+ * celdas de terreno dibujadas por frame, el timeOfDay del reloj (3 decimales),
+ * y los avisos (respaldo de WebGL2 o log del driver de shaders).
  */
 
 /**
@@ -16,6 +16,7 @@
  * @property {number} [sprites]
  * @property {number} [drawCalls]
  * @property {number} [cellsDrawn]
+ * @property {number} [timeOfDay]
  * @property {string | null} [notice]
  */
 
@@ -37,6 +38,9 @@ export function createDebugOverlay({ root }) {
       }
       if (stats.cellsDrawn !== undefined) {
         lines.push(`celdas ${stats.cellsDrawn}`);
+      }
+      if (stats.timeOfDay !== undefined) {
+        lines.push(`timeOfDay ${stats.timeOfDay.toFixed(3)}`);
       }
       if (stats.notice) {
         lines.push(...stats.notice.split('\n').map((line) => `aviso: ${line}`));

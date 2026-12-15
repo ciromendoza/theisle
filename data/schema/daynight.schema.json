@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "daynight.json — reloj de día/noche",
+  "description": "Reloj del mundo y tinte visual de la escena según la hora. dayLengthSec es la duración de un día completo del juego en segundos reales; startTimeOfDay (0 a 1) solo se aplica al arrancar; hourAtZero (0 a 24) es la hora que muestra el HUD cuando timeOfDay es 0. Los keyframes definen el tinte: t (0 a 1) estrictamente ascendente, el primero en 0 y el último menor que 1; color #rrggbb con pattern (el validador propio no valida pattern; lo cubren las reglas semánticas); alpha 0 a 1 (0 = sin tinte). El último keyframe interpola hacia el primero dando la vuelta al día. Los números son marcadores a calibrar. Los campos con default son opcionales: si faltan, se usa el default.",
+  "type": "object",
+  "required": ["version", "dayLengthSec", "keyframes"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Versión del formato de este archivo."
+    },
+    "dayLengthSec": {
+      "type": "number",
+      "description": "Duración de un día completo del juego, en segundos reales. Debe ser mayor que 0 (lo exigen las reglas semánticas)."
+    },
+    "startTimeOfDay": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0,
+      "description": "Fracción del día con la que arranca el reloj (0 a 1). Solo se aplica al arrancar: cambiarlo en caliente no mueve el reloj."
+    },
+    "hourAtZero": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 24,
+      "default": 6,
+      "description": "Hora del HUD (0 a 24) cuando timeOfDay es 0."
+    },
+    "keyframes": {
+      "type": "array",
+      "description": "Colores del tinte a lo largo del día. Debe haber al menos 2 (lo exigen las reglas semánticas).",
+      "items": {
+        "type": "object",
+        "required": ["t", "name", "color", "alpha"],
+        "additionalProperties": false,
+        "properties": {
+          "t": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Posición en el día (0 a 1). Los t deben ser estrictamente ascendentes, empezar en 0 y el último debe ser menor que 1."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Nombre de la fase que muestra el HUD a partir de este keyframe."
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "description": "Color del tinte en #rrggbb."
+          },
+          "alpha": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Opacidad del tinte (0 a 1; 0 = sin tinte)."
+          }
+        }
+      }
+    }
+  }
+}

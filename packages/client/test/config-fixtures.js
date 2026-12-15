@@ -35,7 +35,9 @@ export function createFakeFetch(calls) {
       ? '{"type":"object"}'
       : url.endsWith('data/map.json')
         ? '{"version":1,"cellSizeM":4,"originM":[0,0],"rows":["."]}'
-        : '{"version":1}';
+        : url.endsWith('data/daynight.json')
+          ? '{"version":1,"dayLengthSec":2,"keyframes":[{"t":0,"name":"a","color":"#000000","alpha":0},{"t":0.5,"name":"b","color":"#ffffff","alpha":0.5}]}'
+          : '{"version":1}';
     return Promise.resolve(/** @type {Response} */ (/** @type {unknown} */ ({
       ok: true,
       status: 200,
@@ -95,6 +97,7 @@ export function validBodies() {
     world: validWorldBody(),
     terrain: validTerrainBody(),
     map: validMapBody(),
+    daynight: validDayNightBody(),
     audio: { version: 1 },
     render: { version: 1 },
     atlas: { version: 1 },
@@ -150,6 +153,20 @@ function validMapBody() {
     cellSizeM: 4,
     originM: [-16, -16],
     rows: ['########', '#......#', '#......#', '#......#', '#......#', '#......#', '#......#', '########'],
+  };
+}
+
+/** Daynight válido de prueba. */
+function validDayNightBody() {
+  return {
+    version: 1,
+    dayLengthSec: 2,
+    startTimeOfDay: 0,
+    hourAtZero: 6,
+    keyframes: [
+      { t: 0, name: 'amanecer', color: '#000000', alpha: 0 },
+      { t: 0.5, name: 'noche', color: '#ffffff', alpha: 1 },
+    ],
   };
 }
 

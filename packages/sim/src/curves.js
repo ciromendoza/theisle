@@ -54,6 +54,22 @@
  */
 
 /**
+ * @typedef {Object} DayNightKeyframe
+ * @property {number} t Posición en el día (0 a 1).
+ * @property {string} name Nombre de la fase (para el HUD).
+ * @property {string} color Color del tinte (#rrggbb).
+ * @property {number} alpha Opacidad del tinte (0 a 1; 0 = sin tinte).
+ */
+
+/**
+ * @typedef {Object} DayNightConfig
+ * @property {number} dayLengthSec Duración de un día completo del juego, en segundos reales.
+ * @property {number} [startTimeOfDay] Fracción inicial (0 a 1); solo se aplica al arrancar.
+ * @property {number} [hourAtZero] Hora del HUD cuando timeOfDay es 0 (0 a 24).
+ * @property {DayNightKeyframe[]} keyframes Colores del tinte a lo largo del día.
+ */
+
+/**
  * @typedef {Object} WorldConfig
  * @property {{ posM: number[] }} spawn Posición de aparición del dino [x, y] en metros.
  * @property {{ requireStill: boolean, drinkPerSec: number }} interaction
@@ -89,6 +105,7 @@
  * @property {WorldConfig} [world]
  * @property {Record<string, TerrainType>} [terrain]
  * @property {MapConfig} [map]
+ * @property {DayNightConfig} [daynight]
  * @property {import('../../core/src/types.js').SimConfig} [sim]
  */
 

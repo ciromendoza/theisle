@@ -118,6 +118,7 @@ function bootElements() {
     'hud-thirst': fakeElement('hud-thirst'),
     'hud-growth': fakeElement('hud-growth'),
     'hud-stage': fakeElement('hud-stage'),
+    'hud-clock': fakeElement('hud-clock'),
     'hud-hint': fakeElement('hud-hint'),
     'hud-status': fakeElement('hud-status'),
   };
@@ -268,6 +269,19 @@ test('el overlay muestra las celdas de terreno dibujadas por frame', async () =>
     const match = /celdas (\d+)/.exec(els.overlay.textContent);
     assert.ok(match, `overlay sin celdas: ${els.overlay.textContent}`);
     assert.ok(Number(match[1]) > 0, 'se dibujaron celdas del mapa');
+  } finally {
+    env.restore();
+  }
+});
+
+test('el HUD muestra la hora y la fase del día con data real', async () => {
+  const els = bootElements();
+  const env = installGlobals(els);
+  try {
+    const session = await boot();
+    assert.ok(session);
+    env.frames[0](performance.now() + 16);
+    assert.strictEqual(els['hud-clock'].textContent, '06:00 · amanecer');
   } finally {
     env.restore();
   }

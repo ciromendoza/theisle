@@ -1,11 +1,12 @@
 // @ts-check
 /**
- * HUD del dino: barras de salud, stamina, hambre y sed; % de growth, etapa y
- * el aviso MUERTO. Los ids del DOM viven en index.html: hud-health,
- * hud-stamina, hud-hunger, hud-thirst, hud-growth, hud-stage, hud-status.
- * El umbral de tinte cálido de las barras bajas vive en data/render.json
- * (hud.lowRatio, default en su esquema) y llega por parámetro: se lee en cada
- * frame y así el hot reload surte efecto sin tocar este módulo.
+ * HUD del dino: barras de salud, stamina, hambre y sed; % de growth, etapa,
+ * la hora del mundo con la fase del día ("HH:MM · fase") y el aviso MUERTO.
+ * Los ids del DOM viven en index.html: hud-health, hud-stamina, hud-hunger,
+ * hud-thirst, hud-growth, hud-stage, hud-clock, hud-status. El umbral de
+ * tinte cálido de las barras bajas vive en data/render.json (hud.lowRatio,
+ * default en su esquema) y llega por parámetro: se lee en cada frame y así el
+ * hot reload surte efecto sin tocar este módulo. El HUD en DOM no se tiñe.
  */
 
 /**
@@ -16,6 +17,7 @@
  * @property {HTMLElement} thirst
  * @property {HTMLElement} growth
  * @property {HTMLElement} stage
+ * @property {HTMLElement} clock
  * @property {HTMLElement} hint
  * @property {HTMLElement} status
  */
@@ -33,6 +35,8 @@
  * @property {number} growth
  * @property {string} stage
  * @property {boolean} isDead
+ * @property {string} clock Hora del mundo ya formateada ("HH:MM").
+ * @property {string} phaseName Nombre de la fase del día.
  */
 
 /**
@@ -50,6 +54,7 @@ export function createHud(doc = document) {
     thirst: doc.getElementById('hud-thirst'),
     growth: doc.getElementById('hud-growth'),
     stage: doc.getElementById('hud-stage'),
+    clock: doc.getElementById('hud-clock'),
     hint: doc.getElementById('hud-hint'),
     status: doc.getElementById('hud-status'),
   };
@@ -74,6 +79,7 @@ export function drawHud(hud, player, lowRatio, hint) {
   setBar(hud.thirst, player.thirst, player.maxThirst, lowRatio);
   hud.growth.textContent = `${Math.round(player.growth * 100)}%`;
   hud.stage.textContent = player.stage;
+  hud.clock.textContent = player.clock ? `${player.clock} · ${player.phaseName}` : '';
   hud.hint.textContent = player.isDead ? '' : hint;
   hud.status.textContent = player.isDead ? 'MUERTO' : '';
 }

@@ -1,0 +1,14 @@
+{
+  "$schema": "./schema/daynight.schema.json",
+  "version": 1,
+  "dayLengthSec": 120,
+  "startTimeOfDay": 0,
+  "hourAtZero": 6,
+  "keyframes": [
+    { "t": 0, "name": "amanecer", "color": "#f2a65e", "alpha": 0.25 },
+    { "t": 0.25, "name": "día", "color": "#ffffff", "alpha": 0 },
+    { "t": 0.5, "name": "atardecer", "color": "#e07030", "alpha": 0.3 },
+    { "t": 0.65, "name": "noche", "color": "#0a1030", "alpha": 0.55 },
+    { "t": 0.9, "name": "madrugada", "color": "#30507a", "alpha": 0.35 }
+  ]
+}

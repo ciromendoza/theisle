@@ -44,6 +44,18 @@ acá solo hay mecanismo.
   tamaño del dino: un paso de una celda de ancho puede ser demasiado angosto
   para un dino grande). `createTerrainState(getGameConfigs)` devuelve la
   grilla vigente y la reconstruye al cambiar map/terrain en caliente.
+- `createDayClock(getGameConfigs)` → reloj de día/noche con estado
+  `timeOfDay` (fracción 0 a 1): `tick(dt)` suma dt/dayLengthSec y da la
+  vuelta al pasar de 1; se ejecuta una vez por paso fijo, no depende del dino
+  y sigue corriendo con el dino muerto. `startTimeOfDay` solo se aplica al
+  arrancar: un cambio en caliente NO mueve el reloj; si `dayLengthSec` cambia
+  en caliente se conserva la fracción actual. `sampleLight(timeOfDay,
+  keyframes)` → `{ color, alpha, phaseName }` interpolando color (por canal) y
+  alpha entre keyframes (el último interpola hacia el primero dando la vuelta;
+  phaseName es el name del keyframe que empezó más recientemente).
+  `timeOfDayToClock(timeOfDay, hourAtZero)` → `{ hours, minutes }` (24 h) y
+  `formatClock` → "HH:MM" con relleno de ceros; `parseHexColor` es el parseo
+  de #rrggbb, puro.
 - `nearestInteractable(pos, diet, configs, nodes)` → objetivo en rango para
   beber o comer (agua siempre; comida según la dieta; empate por orden de
   declaración, agua antes que comida) o `null`.
@@ -69,7 +81,10 @@ acá solo hay mecanismo.
   existe, spawn/agua/comida dentro del mapa y sobre celda caminable y
   alcanzables desde el spawn por celdas caminables (adyacencia de 4 vecinos;
   ignora el tamaño del dino), y desplazamiento máximo por tick (speedRun.max ×
-  el mayor multiplicador ÷ tickHz) menor que cellSizeM/2. Cada error trae
+  el mayor multiplicador ÷ tickHz) menor que cellSizeM/2, y las de
+  día/noche (`daynight-rules.js`): dayLengthSec > 0, al menos 2 keyframes, t
+  estrictamente ascendente con el primero en 0 y el último menor que 1, alpha
+  entre 0 y 1, name no vacío y color #rrggbb. Cada error trae
   `file`, `path` y `message`.
 - `createSpeciesRegistry()` → `{ idOf(name), nameOf(id) }`: ids estables por
   nombre; solo agrega, nunca reordena ni reutiliza.
@@ -80,7 +95,8 @@ acá solo hay mecanismo.
   spawn con barras llenas para el growth.
 
 Los sistemas se ejecutan en el orden interacción → movimiento → metabolismo →
-crecimiento (un tick de `data/sim.json` por paso) y se llevan la config por
+crecimiento (un tick de `data/sim.json` por paso; el reloj de día/noche avanza
+al final del mismo paso, sin cambiar ese orden) y se llevan la config por
 inyección de una función lectora: se consulta en cada tick, así el hot reload
 surte efecto sin reiniciar el dino. Los sistemas resuelven la especie por
 nombre (nunca por id ni por orden de claves).
@@ -88,6 +104,8 @@ nombre (nunca por id ni por orden de claves).
 ## Qué NO hace este paquete
 
 - No toca la pantalla, el audio ni el teclado.
+- El reloj de día/noche no tiene efectos sobre el juego (visión, olor, IA ni
+  stamina): es hora y tinte visual, sin más.
 - No mide tiempos ni genera azar por su cuenta; todo entra por parámetro.
 - No lee archivos: la config llega por inyección de funciones lectoras.
 - No define reglas de juego ni números de juego (viven en `data/`).

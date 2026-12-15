@@ -9,9 +9,10 @@ Estado actual del repositorio. Lo que todavía no existe se marca **pendiente**.
   importa nada externo.
 - `packages/sim` — simulación headless y determinista sobre core: loop de paso
   fijo, curvas y stats por growth, grilla de terreno con colisión por ejes y
-  velocidad por celda (`terrain-grid.js`, `movement.js`), nodos de comida,
+  velocidad por celda (`terrain-grid.js`, `movement.js`), reloj de día/noche
+  y muestreo de la luz (`daynight.js`), nodos de comida,
   interacción (beber/comer), metabolismo, crecimiento y reglas semánticas
-  (`config-rules.js`, `map-rules.js`). Depende solo de `core`.
+  (`config-rules.js`, `map-rules.js`, `daynight-rules.js`). Depende solo de `core`.
 - `packages/client` — navegador: input, renderers (WebGL2 propio con respaldo
   Canvas 2D), escena, HUD, audio posicional, config en caliente y orquestación
   (`game.js` cablea el juego, `boot.js` arranca, `frame-loop.js` dibuja).
@@ -39,6 +40,7 @@ semánticas (ver «Validación»).
 | `world.json` | Posición de aparición (`spawn`), interacción (beber, quieto o no), puntos de agua y nodos de comida. |
 | `terrain.json` | Tipos de terreno por carácter: nombre, color, si es caminable y multiplicador de velocidad. |
 | `map.json` | Mapa de celdas: `cellSizeM`, `originM` (esquina superior izquierda) y filas de caracteres (rectangulares). |
+| `daynight.json` | Reloj de día/noche: `dayLengthSec`, `startTimeOfDay`, `hourAtZero` y keyframes de tinte `{t, name, color, alpha}`. |
 | `audio.json` | Voces, listener, eventos (fuentes), curva y parámetros de atenuación/paneo. |
 | `sim.json` | Frecuencia de tick y pasos máximos por frame. |
 | `render.json` | Renderer, píxeles por metro, colores de beacon/fondo, devicePixelRatio máximo, instancias por lote, sprite de prueba, umbral del HUD y alfa de nodo agotado. |
@@ -52,7 +54,9 @@ El dino muerto no interactúa ni se mueve; beber o come cuenta como `rest`
 para el metabolismo. El movimiento usa la grilla de terreno: colisión de un
 círculo (radio sizeM/2) por ejes separados y velocidad multiplicada por la
 celda bajo el dino; la colisión solo impide entrar (el dino dentro de una
-celda bloqueada puede salir).
+celda bloqueada puede salir). El reloj de día/noche avanza una vez por paso
+fijo al final del tick (no depende del dino y corre con el dino muerto); su
+`startTimeOfDay` solo se aplica al arrancar.
 
 ## Hot reload
 
@@ -62,7 +66,9 @@ semánticas (solo archivos de juego) → aplicar. Una carga inicial inválida no
 arranca; una recarga inválida conserva la última config válida y muestra el
 error en el overlay con archivo y ruta. El dino solo respawnea si cambia
 `entity.species`; los nodos de comida conservan su estado por id; una
-posición de spawn nueva solo cuenta en el próximo spawn.
+posición de spawn nueva solo cuenta en el próximo spawn; cambiar
+`daynight.json` aplica el color, el alpha o la duración del día sin saltar la
+hora (la fracción vive en el reloj, y `startTimeOfDay` no lo mueve).
 
 ## Validación
 
@@ -99,5 +105,7 @@ posición de spawn nueva solo cuenta en el próximo spawn.
 
 - Remapeo de teclas: no configurable todavía (las teclas viven en `input.js`).
 - Red y servidor autoritativo: pendiente (ADR 005); `ws` se instalará recién
-  desde M7 (ADR 002).
+  desde M7 (ADR 002). Cuando exista la red, el reloj de día/noche deberá
+  vivir en el estado autoritativo del servidor (hoy vive en el cliente, en
+  `game.js`).
 - Combate y mapa: pendientes.

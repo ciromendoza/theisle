@@ -5,9 +5,9 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
 
 ## Módulos
 
-- `config-runtime.js` → carga y valida los doce archivos de `data/` (`sim`,
+- `config-runtime.js` → carga y valida los trece archivos de `data/` (`sim`,
   `entity`, `species`, `curves`, `metabolism`, `foods`, `world`, `terrain`,
-  `map`, `audio`, `render`, `atlas`) con un `ConfigStore` por archivo (lectura por fetch
+  `map`, `daynight`, `audio`, `render`, `atlas`) con un `ConfigStore` por archivo (lectura por fetch
   inyectada) y los recarga al evento SSE `config-changed`. Por archivo:
   parsear → validar esquema → chequear las reglas semánticas del juego
   (`checkGameConfig` de sim) contra la config vigente → aplicar. La carga
@@ -35,13 +35,17 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   leídos de `species.json`; sin especie cargada no se dibuja, sin fallback
   escondido), los puntos de agua y los nodos de comida son círculos con su
   color de datos (los agotados, con `depletedNodeAlpha` de `render.json`), más
-  el beacon como círculo y el sprite de prueba. La cámara sigue al jugador
-  interpolado y devuelve su posición para el oyente y las celdas dibujadas
-  (al overlay). `visibleCellRange(grid, camera, viewport)` es el culling
-  puro.
+  el beacon como círculo y el sprite de prueba. Por último, si el tinte de
+  día/noche (`daynight.json`, muestreado por `sampleLight`) tiene alpha > 0,
+  un rect que cubre el viewport (`tintRectOf`, puro) tiñe la escena encima de
+  todo (un solo rect extra por frame; el HUD en DOM no se tiñe). La cámara
+  sigue al jugador interpolado y devuelve su posición para el oyente y las
+  celdas dibujadas (al overlay). `visibleCellRange(grid, camera, viewport)` es
+  el culling puro.
 - `hud.js` → HUD del dino: barras de salud, stamina, hambre y sed (tinte
   cálido por debajo de `hud.lowRatio` de `render.json`, leído en cada frame y
-  por lo tanto caliente), % de growth, etapa, la pista de interacción
+  por lo tanto caliente), % de growth, etapa, la hora del mundo con la fase
+  del día ("HH:MM · fase" en `#hud-clock`), la pista de interacción
   ("E: beber" / "E: comer" según el objetivo en rango, oculta con el dino
   muerto) y el aviso MUERTO. Los ids del DOM viven en `index.html` y los
   cubre el test de ids.
@@ -54,8 +58,8 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   `frame-loop.js` lee la intención, avanza el loop fijo, dibuja y pinta el
   HUD con la pista.
 - `debug-overlay.js`, `main.js` → orquestación y overlay de debug (ms de
-  frame y de sim, FPS, errores de config, renderer, sprites, draws y celdas
-  de terreno dibujadas por frame): el dino respawnea solo si
+  frame y de sim, FPS, errores de config, renderer, sprites, draws, celdas de
+  terreno dibujadas por frame y timeOfDay con 3 decimales): el dino respawnea solo si
   cambia `entity.species` en caliente; el resto de los cambios de `data/` se
   aplican sin refrescar ni reiniciar el dino (los sistemas conservan las
   proporciones al cambiar un máximo; los nodos de comida conservan su estado

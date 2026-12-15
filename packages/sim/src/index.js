@@ -25,6 +25,13 @@ export {
   reachableCells,
 } from './terrain-grid.js';
 export {
+  createDayClock,
+  sampleLight,
+  timeOfDayToClock,
+  formatClock,
+  parseHexColor,
+} from './daynight.js';
+export {
   createSpeciesRegistry,
   ensureDinoComponents,
   componentsOf,
