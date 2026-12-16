@@ -21,12 +21,43 @@ JSON de cliente↔servidor sin DOM, sin sockets y sin relojes. El servidor
 | C→S | `input` | `seq` (entero ≥ 0), `x`, `y` (números finitos), `run`, `interact`, `sitToggle` (booleanos) |
 | C→S | `ping` | `n` (entero; el cliente manda 1 por segundo y mide el RTT con el `pong`) |
 | S→C | `welcome` | `playerId`, `configHash`, `tickHz`, `snapshotHz` |
-| S→C | `snapshot` | `snapshot` (el snapshot del host sin tocar) + `lastSeqs` (acuse: playerId → última seq procesada, 0 si ninguna) |
+| S→C | `snapshot` | `snapshot` (el snapshot del host sin tocar) + `lastSeqs` (acuse: playerId → última seq CONSUMIDA, 0 si ninguna) + `queueDepths` (opcional: playerId → profundidad de la cola del servidor) |
 | S→C | `pong` | `n` (eco del ping) |
 | S→C | `error` | `reason` |
 
-Los campos extra se ignoran. `lastSeqs` se valida (objeto con enteros ≥ 0) y el
-servidor lo mantiene por jugador; no mezcla jugadores.
+Los campos extra se ignoran. `lastSeqs` y `queueDepths` se validan (objetos con
+enteros ≥ 0) y el servidor los mantiene por jugador; no mezcla jugadores.
+
+## Cola de entradas y acuse
+
+El servidor encola cada `input` por jugador y consume **UNA entrada por paso
+de simulación** (no por llamada de avance), en orden de seq. Con la cola
+vacía repite la última intención sin eventos (`sitToggle` no se repite).
+Política de descarte: la cola se acota por `maxInputQueue` (net.json) y al
+llenarse se descartan las **más viejas**; las seq repetidas o menores o
+iguales que la última consumida se ignoran. El acuse (`lastSeqs`) es la última
+seq **consumida** y `queueDepths` la profundidad de cada cola; ambos se leen
+al terminar el último paso de cada avance y el snapshot se serializa después:
+posición y acuse viajan consistentes.
+
+## Transport y simulador de red
+
+- `Transport` (`transport.js`): interfaz de solo texto (`send`, `onMessage`,
+  `onClose`, `close`) + `createWebSocketTransport({ socket })` que envuelve un
+  WebSocket (nativo del navegador o el paquete ws de Node) y buferiza los
+  envíos hasta la apertura.
+- `wrapSimTransport` (`sim-transport.js`): decorador de simulación en AMBOS
+  sentidos, con RNG sembrado (el de `core`, uno por dirección), reloj y
+  scheduler inyectados. **Modo `ordered` (DEFAULT)**: entrega en orden de
+  envío, sin pérdidas ni reordenamientos — **ws sobre TCP no pierde ni
+  reordena** — y la "pérdida" (`lossProb`) se modela como una pausa de
+  `stallSec` que retrasa ese mensaje y todos los siguientes (head-of-line
+  blocking de TCP). **Modo `unreliable`** (`?unreliable=1`): descarta
+  (`lossProb`) y puede reordenar (el jitter; más `reorderRatio`, default 0):
+  es un **estrés conservador** para probar la reconciliación. En el navegador
+  se activa con `?lag=<ms>&jitter=<ms>&loss=<fracción>&stall=<ms>` (default de
+  stall: 200 ms) solo con `?server=`; sin esos parámetros no se crea el
+  decorador.
 
 ## Límites
 

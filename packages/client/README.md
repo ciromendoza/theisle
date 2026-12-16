@@ -57,37 +57,55 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   cubre el test de ids.
 - `audio-math.js` / `audio-bus.js` → fórmulas puras de atenuación y paneo, y
   el bus de audio posicional (ver README previo para detalles).
+- `prediction.js` → predictor PURO del jugador local remoto: reproduce el
+  almacén y la física del servidor (posición y growth en f32, intención f32,
+  `stepEntityMovement` + growth por paso, mismo orden que el host). Una
+  entrada por tick local (seq creciente) se aplica al instante y queda
+  pendiente hasta el acuse; al reconciliar, la posición del servidor es la
+  verdad, se descartan las seq confirmadas y se re-aplican las pendientes.
+  Los parámetros de movimiento (growth, canRun, isSitting, isDead, especie)
+  salen del último snapshot; el resto del jugador NO se predice. La cola de
+  pendientes se acota por `maxPendingInputs` (se descartan las más viejas y
+  se cuentan para el overlay).
+- `smoothing.js` → suavizado PURO del error de reconciliación: el display
+  (`predicha + offset`) corrige con un desplazamiento que decae LINEALMENTE
+  en `reconcileSmoothSec`, sin saltos; si el error supera
+  `reconcileSnapDistanceM`, salta directo (offset cero).
 - `game-view.js` → `GameView`: la ÚNICA puerta de estado para escena, HUD,
   audio y overlay. Dos implementaciones: **local** (un host `createGameHost`
   en proceso con un jugador: `pushInput` → `advanceFrame`) y **remota**
-  (`?server=`: mundo espejo por `applySnapshot` con `posPrev = pos` tras cada
-  snapshot, input enviado a `tickHz` con `seq` creciente; SIN predicción ni
-  interpolación: se dibuja el último snapshot tal cual, con los saltos de
-  `snapshotHz` y el retraso de red). Expone `getWorld`, `getLocalEntity`,
+  (`?server=`: mundo espejo por `applySnapshot` + PREDICCIÓN del dino local
+  con reconciliación y suavizado; los otros jugadores se dibujan del último
+  snapshot SIN interpolación — M7d —). Expone `getWorld`, `getLocalEntity`,
   `getLocalPos`, `getFoodNodes`, `getTimeOfDay`, `getDaylight`,
-  `getPlayerGrowth`, `getGrid`, `getNetStats` (modo, conexión, RTT del
-  ping/pong, jugadores, KB/s, bytes por snapshot, `hashMismatch`) y `spawn`
-  (solo local). Los máximos NO se replican: el HUD los calcula del growth
-  actual con las configs, iguales en ambos modos.
-- `net-client.js` → WebSocket NATIVO del navegador (no el paquete `ws`)
-  contra `?server=ws://host:puerto`: valida cada mensaje con
-  `packages/net`, manda un ping por segundo (el RTT sale del pong), acumula
-  los KB/s de la última ventana de 1 s y los bytes del último snapshot. La
-  pérdida de conexión avisa por el overlay y nunca lanza errores.
+  `getPlayerGrowth`, `getGrid`, `getNetStats` (modo, conexión, RTT, KB/s,
+  bytes por snapshot, `hashMismatch`, error de predicción, correcciones/s,
+  pendientes, cola del servidor) y `spawn` (solo local). Los máximos NO se
+  replican: el HUD los calcula del growth actual con las configs, iguales en
+  ambos modos.
+- `net-client.js` → cliente de red sobre un `Transport` (net/transport.js:
+  WebSocket NATIVO del navegador, opcionalmente decorado por el simulador):
+  envía el `join`, valida cada mensaje con `packages/net`, manda un ping cada
+  `pingIntervalSec` (net.json; el RTT sale del pong), acumula los KB/s de esa
+  misma ventana y anota los bytes del último snapshot (`pingExpireSec` olvida
+  los pings huérfanos). La pérdida de conexión avisa por el overlay y nunca
+  lanza errores.
 - `game.js` → cableado del juego sobre la vista (local o remota) y la salida
-  (escena, HUD, audio y overlay): acá no vive estado de juego. El spawn del
+  (escena, HUD, audio y overlay): acá no vive estado de juego. Con `?server=`
+  arma el Transport (WebSocket + simulador si el URL trae `?lag=&jitter=&loss=
+  &stall=&unreliable=1`; sin esos parámetros no hay simulación). El spawn del
   hot reload de `entity.species` reaparece el dino de pie, conservando el id
   de entidad (solo modo local). `boot.js` lo arranca con la config en
-  caliente y los eventos del navegador (con `?server=ws://...` crea la vista
-  remota; devuelve la sesión); `frame-loop.js` lee la intención (el evento
-  `sitToggle` se marca sticky y cada paso del loop fijo lo consume una vez),
-  avanza la vista, dibuja y pinta el HUD con la pista.
+  caliente y los eventos del navegador (devuelve la sesión); `frame-loop.js`
+  lee la intención (el evento `sitToggle` se marca sticky y cada paso lo
+  consume una vez), avanza la vista, dibuja y pinta el HUD con la pista.
 - `debug-overlay.js`, `main.js` → orquestación y overlay de debug (ms de
   frame y de sim, FPS, errores de config, renderer, sprites, draws, celdas de
   terreno dibujadas por frame, timeOfDay con 3 decimales y las estadísticas
   de red: modo local/remoto, estado de conexión, RTT del ping/pong,
-  jugadores, KB/s recibidos de la última ventana de 1 s, bytes del último
-  snapshot y aviso si el `configHash` del servidor difiere del propio):
+  jugadores, KB/s, bytes por snapshot, aviso si el `configHash` difiere, y la
+  predicción: error (m), correcciones/s, entradas pendientes (con las
+  descartadas por `maxPendingInputs`) y profundidad de la cola del servidor):
   el dino respawnea solo si
   cambia `entity.species` en caliente (de pie, con la nueva especie y sin
   marca de sentado pendiente); el resto de los cambios de `data/` se
@@ -102,11 +120,17 @@ La interfaz `Renderer`, la interfaz del `AudioBus`, las fórmulas de
 
 ## Qué NO hace este paquete
 
+- El audio de los visores es SIEMPRE activo: ambos renderers (WebGL2 y
+  Canvas 2D) crean el AudioContext y llaman a `audio.onFrame()` en cada
+  frame, gateados por `showAudio` de `data/client.json` (default y valor
+  `true`; el overlay lo muestra como `showAudio: true`).
 - No define reglas de juego ni números de juego (viven en `data/`); los
   colores por barra y el gutter del atlas procedural son presentación del
   generador (el umbral de tinte del HUD vive en `render.json`).
-- El modo remoto no predice ni interpola (pendiente) y no respawnea el dino
-  local (lo decide el servidor); no hay combate ni minimapa.
+- El modo remoto NO interpola a los otros jugadores (M7d) y no respawnea el
+  dino local (lo decide el servidor); no predice salud, stamina, hambre, sed,
+  sentado ni interacción (se muestran tal como llegan); no hay combate ni
+  minimapa.
 - No reacciona a cambios en `.js`, `.css`, `.html` ni en `data/schema/`: eso
   requiere refrescar la página a mano.
 - No ordena por profundidad: el orden de dibujo es el orden de las llamadas.

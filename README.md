@@ -10,8 +10,10 @@ jugador sin `?server=` se comporta igual que siempre (la especie se elige en
 sienta, hambre y sed, muerte, día/noche, mundo de celdas) y, con dos pestañas
 en `?server=ws://127.0.0.1:8081`, cada una ve al dino del otro moverse,
 crecer, sentarse y comer, con el día y la noche sincronizados. El servidor es
-la autoridad: los clientes envían intención y dibujan los snapshots tal cual
-(sin predicción ni interpolación todavía). Sin combate.
+la autoridad: los clientes envían intención y predicen el dino propio
+(reconciliación por acuse, una entrada por tick, error suavizado); los otros
+jugadores se dibujan del snapshot sin interpolación todavía. La red se puede
+simular en el URL (`?lag=&jitter=&loss=&stall=&unreliable=1`). Sin combate.
 
 ## Correr
 
@@ -26,8 +28,10 @@ la autoridad: los clientes envían intención y dibujan los snapshots tal cual
   `npm run dev` y el servidor corriendo, abrir
   http://127.0.0.1:8080/?server=ws://127.0.0.1:8081 en dos pestañas: cada una
   ve al dino de la otra. El overlay muestra modo, conexión, RTT (ping/por
-  segundo), jugadores, KB/s recibidos y bytes por snapshot; si el servidor se
-  cae, el overlay avisa y no hay errores.
+  segundo), jugadores, KB/s recibidos, bytes por snapshot y la predicción
+  (error, correcciones/s, pendientes, cola del servidor); si el servidor se
+  cae, el overlay avisa y no hay errores. Con `&lag=&jitter=&loss=&stall=`
+  (y `&unreliable=1`) se simula la red.
 - `npm test` → tests con `node:test` (requiere `npm ci` previo).
 - `node tools/headless-run.mjs` → verificación headless (dos jugadores,
   aserciones y determinismo).
@@ -42,7 +46,9 @@ la autoridad: los clientes envían intención y dibujan los snapshots tal cual
   comida), `world.json` (interacción, puntos de agua y nodos de comida),
   `audio.json`, `sim.json`, `net.json` (host, puerto, snapshotHz,
   maxPlayers, límites de mensajes y bytes, joinTimeoutSec,
-  rateViolationLimit), `render.json`, `atlas.json` y sus esquemas en
+  rateViolationLimit, colas de entradas y parámetros de predicción),
+  `render.json`, `atlas.json`, `client.json` (`showAudio`: el audio de los
+  visores es siempre activo) y sus esquemas en
   `data/schema/`. Cero constantes de juego en el código: los números son
   marcadores a calibrar y viven acá (los defaults de cada campo viven en su
   esquema).
@@ -50,17 +56,21 @@ la autoridad: los clientes envían intención y dibujan los snapshots tal cual
   `ConfigStore`. No importa nada.
 - `packages/sim` — loop de paso fijo, curvas/stats por growth, interacción,
   movimiento, metabolismo y crecimiento: headless y determinista; más el host
-  de juego con N jugadores, snapshots/applySnapshot, hash de config
-  (FNV-1a) y reglas semánticas. Depende solo de `core`.
+  de juego con N jugadores (gancho `beforeStep` por paso), snapshots/
+  applySnapshot, hash de config (FNV-1a) y reglas semánticas. Depende solo de
+  `core`.
 - `packages/net` — protocolo v0 (mensajes JSON de cliente↔servidor): puro,
-  sin DOM ni sockets; parsea y valida y nunca lanza por datos malos.
+  sin DOM ni sockets; parsea y valida y nunca lanza por datos malos; más la
+  interfaz `Transport` y el simulador de red `wrapSimTransport` (lag, jitter,
+  pérdida, pausas, modo no confiable) con RNG sembrado.
 - `packages/server` — servidor WebSocket (Node + `ws`) que ejecuta el host:
-  sesiones (join → welcome con configHash), acuse de entradas por jugador en
-  cada snapshot, difusión a `snapshotHz` y robustez (tamaños, tasas,
-  bufferedAmount, timeouts, cierre limpio).
+  sesiones (join → welcome con configHash), cola de entradas (una por paso,
+  acuse = última consumida + `queueDepths`), difusión a `snapshotHz` y
+  robustez (tamaños, tasas, bufferedAmount, timeouts, cierre limpio).
 - `packages/client` — input, renderers, escena (TODOS los dinos), HUD del
   jugador local, audio posicional, config en caliente, `GameView` (local o
-  remota) y `net-client`. Va sobre `sim`, `net` y `core`.
+  remota con predicción/`smoothing`), `prediction`, `smoothing` y
+  `net-client`. Va sobre `sim`, `net` y `core`.
 - `tools/dev-server.mjs` — servidor estático + SSE, solo `node:http` y
   `node:fs`, únicamente en 127.0.0.1.
 

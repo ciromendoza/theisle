@@ -25,8 +25,14 @@ snapshots se difunden a `net.snapshotHz`, serializando una vez por envío.
 - Lleno (`maxPlayers`) → `{"t":"error"}` y cierre. El join devuelve
   `{"t":"welcome"}` con `playerId`, `configHash` (FNV-1a de las configs),
   `tickHz` y `snapshotHz`.
-- Cada `{"t":"input"}` mueve a ESE jugador; la seq del último input procesado
-  se acusa en `lastSeqs` dentro de cada snapshot (por jugador, sin mezclar).
+- Cada `{"t":"input"}` ENCOLA la entrada de ESE jugador (`input-queue.js`):
+  se consume **UNA por paso de simulación** (gancho `beforeStep` del host), en
+  orden de seq; con la cola vacía repite la última intención sin eventos
+  (`sitToggle` no se repite). La cola se acota por `maxInputQueue` (al
+  llenarse se descartan las más viejas) y las seq repetidas o viejas se
+  ignoran. El acuse `lastSeqs` es la última seq CONSUMIDA y `queueDepths` la
+  profundidad de cada cola; ambos viajan en el snapshot, serializado después
+  del último paso (posición y acuse consistentes).
 - `{"t":"ping"}` → `{"t":"pong"}` con el mismo `n` (el cliente mide el RTT).
 
 ## Robustez (números en data/net.json)

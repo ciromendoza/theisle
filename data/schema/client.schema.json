@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "showAudio": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "additionalProperties": false
+}

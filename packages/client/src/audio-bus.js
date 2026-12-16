@@ -34,6 +34,7 @@ import { spatialize } from './audio-math.js';
 /**
  * @typedef {Object} AudioBus
  * @property {() => void} unlock Crea el AudioContext y arranca las voces pendientes.
+ * @property {() => void} onFrame Crea el AudioContext si falta y arranca las voces pendientes (una vez por frame, desde el renderer).
  * @property {(pos: { xM: number, yM: number }) => void} setListener Mueve al oyente y reubica las voces.
  * @property {(eventId: string, pos: { xM: number, yM: number }) => { stop: () => void }} playAt Inicia la voz de un evento en una posición.
  * @property {() => void} refresh Reaplica la config vigente (tono, ganancia, posición fija).
@@ -109,6 +110,27 @@ function unlockBus(bus, config) {
 }
 
 /**
+ * Bomba por frame (la llaman los visores WebGL y Canvas 2D): crea el
+ * AudioContext si falta y arranca las voces pendientes cuando el contexto
+ * ya corre (tras el gesto de unlock()).
+ * @param {AudioBusState} bus
+ * @param {AudioConfig} config
+ */
+function onFrameBus(bus, config) {
+  if (!bus.ctx) {
+    try {
+      bus.ctx = new AudioContext();
+    } catch {
+      return; // sin Web Audio (DOM de mentira o navegador viejo): bus inerte
+    }
+  }
+  const ctx = bus.ctx;
+  if (ctx.state === 'running' && bus.pending.length > 0) {
+    for (const p of bus.pending.splice(0)) startVoice(bus, config, p.eventId, p.xM, p.yM);
+  }
+}
+
+/**
  * @param {AudioBusState} bus
  * @param {AudioConfig} config
  * @param {{ xM: number, yM: number }} pos
@@ -177,6 +199,7 @@ export function createAudioBus({ getAudioConfig }) {
   };
   return {
     unlock: () => unlockBus(bus, getAudioConfig()),
+    onFrame: () => onFrameBus(bus, getAudioConfig()),
     setListener: (pos) => setListenerOn(bus, getAudioConfig(), pos),
     playAt: (eventId, pos) => playAtEvent(bus, getAudioConfig(), eventId, pos),
     refresh: () => {

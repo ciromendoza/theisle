@@ -42,6 +42,35 @@ export function serverUrlFrom(search) {
   return value && /^wss?:\/\/\S+$/.test(value) ? value : '';
 }
 
+/** Stall por defecto del modo ordenado, en ms (marcador a calibrar). */
+const DEFAULT_STALL_MS = 200;
+
+/**
+ * Parámetros del simulador de red desde el query string
+ * (?lag=150&jitter=20&loss=0.05&stall=200&unreliable=1). Solo con ?server=;
+ * sin lag, jitter ni loss no hay simulación (producción). Los valores no
+ * numéricos o negativos cuentan como 0.
+ * @param {string} search
+ * @returns {{ lagSec: number, jitterSec: number, lossProb: number, stallSec: number, unreliable: boolean }}
+ */
+export function netSimFrom(search) {
+  const params = new URLSearchParams(search);
+  /** @param {string} name */
+  const num = (name) => {
+    const raw = params.get(name);
+    const value = raw === null ? NaN : Number(raw);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  };
+  const stallMs = num('stall');
+  return {
+    lagSec: num('lag') / 1000,
+    jitterSec: num('jitter') / 1000,
+    lossProb: num('loss'),
+    stallSec: (stallMs > 0 ? stallMs : DEFAULT_STALL_MS) / 1000,
+    unreliable: params.get('unreliable') === '1',
+  };
+}
+
 /**
  * Arranca el juego y devuelve la sesión. Solo lee los ids de index.html
  * (#game, #overlay, HUD) y registra los listeners. Con ?server=ws://... el
@@ -63,9 +92,12 @@ export async function boot() {
     return undefined;
   }
   const atlas = createProceduralAtlas(runtime.get('atlas'));
-  const serverUrl = serverUrlFrom(typeof location !== 'undefined' ? location.search : '');
+  const search = typeof location !== 'undefined' ? location.search : '';
+  const serverUrl = serverUrlFrom(search);
+  const sim = serverUrl ? netSimFrom(search) : null;
   /** @type {Session} */
-  const session = { canvas, bundle: createRendererBundle(runtime, atlas, canvas), atlas, game: setupGame(runtime, overlayRoot, atlas, serverUrl) };
+  const game = setupGame(runtime, overlayRoot, atlas, serverUrl, sim);
+  const session = { canvas, bundle: createRendererBundle(runtime, atlas, canvas, game.audio), atlas, game };
   assertRenderer(session.bundle.renderer);
   wireFirstGesture(session.game);
   runtime.onChange('audio', '', () => session.game.audio.refresh());

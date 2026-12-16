@@ -18,6 +18,11 @@
  * @property {number | null} snapshotBytes
  * @property {number} players
  * @property {boolean} [hashMismatch]
+ * @property {number | null} [predictionErrorM]
+ * @property {number} [correctionsPerSec]
+ * @property {number} [pendingInputs]
+ * @property {number} [pendingDropped]
+ * @property {number | null} [serverQueueDepth]
  */
 
 /**
@@ -31,13 +36,15 @@
  * @property {number} [drawCalls]
  * @property {number} [cellsDrawn]
  * @property {number} [timeOfDay]
+ * @property {boolean} [showAudio]
  * @property {NetLine} [net]
  * @property {string | null} [notice]
  */
 
 /**
  * Líneas de red del overlay: modo, estado, RTT del ping/pong, jugadores,
- * KB/s de la última ventana de 1 s y bytes del último snapshot.
+ * KB/s de la última ventana de 1 s, bytes del último snapshot y la
+ * predicción (error, correcciones/s, pendientes y cola del servidor).
  * @param {NetLine} net
  * @returns {string[]}
  */
@@ -51,6 +58,11 @@ function netLinesOf(net) {
     const kbps = net.kbps === null ? '-' : `${net.kbps.toFixed(2)} KB/s`;
     const bytes = net.snapshotBytes === null ? '-' : `${net.snapshotBytes} B`;
     lines.push(`net   ${kbps}  |  snapshot ${bytes}`);
+    const err = net.predictionErrorM === null || net.predictionErrorM === undefined
+      ? '-' : `${net.predictionErrorM.toFixed(3)} m`;
+    const queue = net.serverQueueDepth === null || net.serverQueueDepth === undefined
+      ? '-' : String(net.serverQueueDepth);
+    lines.push(`pred  error ${err}  |  correcciones/s ${net.correctionsPerSec ?? 0}  |  pend ${net.pendingInputs ?? 0} (desc ${net.pendingDropped ?? 0})  |  cola servidor ${queue}`);
     if (net.hashMismatch) lines.push('aviso: configHash distinto al del servidor (data/ desincronizada)');
   }
   return lines;
@@ -77,6 +89,9 @@ export function createDebugOverlay({ root }) {
       }
       if (stats.timeOfDay !== undefined) {
         lines.push(`timeOfDay ${stats.timeOfDay.toFixed(3)}`);
+      }
+      if (stats.showAudio !== undefined) {
+        lines.push(`showAudio: ${String(stats.showAudio)}`);
       }
       if (stats.net) {
         lines.push(...netLinesOf(stats.net));

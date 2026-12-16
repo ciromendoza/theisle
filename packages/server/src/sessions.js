@@ -13,6 +13,9 @@ import { configHash } from '../../sim/src/config-hash.js';
 /** @typedef {import('../../sim/src/game-host.js').GameHost} GameHost */
 /** @typedef {import('../../sim/src/curves.js').GameConfigs} GameConfigs */
 /** @typedef {import('../../sim/src/curves.js').NetConfig} NetConfig */
+/** @typedef {import('./input-queue.js').InputQueue} InputQueue */
+
+import { createInputQueue } from './input-queue.js';
 
 /**
  * @typedef {Object} Session
@@ -31,7 +34,7 @@ import { configHash } from '../../sim/src/config-hash.js';
  * @property {() => number} clock Segundos desde un origen monotónico.
  * @property {(event: string, detail: string) => void} log
  * @property {Set<Session>} sessions
- * @property {Map<string, number>} lastSeqs Última seq procesada por jugador.
+ * @property {Map<string, InputQueue>} queues Cola de entradas por jugador.
  * @property {number} nextId
  * @property {number} snapAccum
  * @property {number} lastTick
@@ -92,7 +95,7 @@ export function onClose(session, ctx) {
     } catch {
       // el jugador ya no estaba en el host
     }
-    ctx.lastSeqs.delete(session.playerId);
+    ctx.queues.delete(session.playerId);
     ctx.log('desconexion', session.playerId);
   }
   ctx.sessions.delete(session);
@@ -134,7 +137,7 @@ function handleJoin(session, ctx, msg) {
     closeSession(session, ctx, 'especie desconocida');
     return;
   }
-  if (ctx.lastSeqs.size >= net.maxPlayers) {
+  if (ctx.queues.size >= net.maxPlayers) {
     sendJson(session.ws, { t: 'error', reason: 'servidor lleno' });
     closeSession(session, ctx, 'servidor lleno');
     return;
@@ -142,7 +145,7 @@ function handleJoin(session, ctx, msg) {
   const playerId = `jugador-${ctx.nextId}`;
   ctx.nextId += 1;
   ctx.gameHost.addPlayer(playerId, msg.species !== undefined ? { species: msg.species } : {});
-  ctx.lastSeqs.set(playerId, 0);
+  ctx.queues.set(playerId, createInputQueue({ capacity: net.maxInputQueue }));
   session.playerId = playerId;
   const cfgs = ctx.getGameConfigs();
   sendJson(session.ws, {
@@ -156,6 +159,8 @@ function handleJoin(session, ctx, msg) {
 }
 
 /**
+ * Encola la entrada del jugador (dedupe por seq); el consumo es UNA por paso
+ * de simulación en el gancho beforeStep del host.
  * @param {Session} session
  * @param {ServerCtx} ctx
  * @param {Record<string, any>} msg
@@ -163,14 +168,11 @@ function handleJoin(session, ctx, msg) {
 function handleInput(session, ctx, msg) {
   const id = session.playerId;
   if (!id) return;
-  try {
-    ctx.gameHost.setInput(id, {
-      x: msg.x, y: msg.y, run: msg.run, interact: msg.interact, sitToggle: msg.sitToggle,
-    });
-    ctx.lastSeqs.set(id, msg.seq);
-  } catch {
-    // el jugador ya no está en el host: se ignora
-  }
+  const queue = ctx.queues.get(id);
+  if (!queue) return;
+  queue.push(msg.seq, {
+    x: msg.x, y: msg.y, run: msg.run, interact: msg.interact, sitToggle: msg.sitToggle,
+  });
 }
 
 /**

@@ -9,5 +9,11 @@
   "maxMessageBytes": 1024,
   "maxBufferedBytes": 65536,
   "joinTimeoutSec": 10,
-  "rateViolationLimit": 2
+  "rateViolationLimit": 2,
+  "maxInputQueue": 5,
+  "maxPendingInputs": 40,
+  "reconcileSmoothSec": 0.15,
+  "reconcileSnapDistanceM": 3,
+  "pingIntervalSec": 1,
+  "pingExpireSec": 5
 }

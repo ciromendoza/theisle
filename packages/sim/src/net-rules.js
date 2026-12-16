@@ -19,13 +19,34 @@ const NET_FILE = 'net.json';
 export function checkNetRules(configs, errors) {
   const net = configs.net;
   if (!net) return;
-  for (const key of ['maxInputsPerSec', 'maxMessageBytes', 'maxBufferedBytes', 'joinTimeoutSec', 'rateViolationLimit']) {
+  const positiveKeys = [
+    'maxInputsPerSec', 'maxMessageBytes', 'maxBufferedBytes', 'joinTimeoutSec',
+    'rateViolationLimit', 'maxInputQueue', 'maxPendingInputs', 'reconcileSmoothSec',
+    'reconcileSnapDistanceM', 'pingIntervalSec', 'pingExpireSec',
+  ];
+  for (const key of positiveKeys) {
     if (typeof net[key] === 'number' && !(net[key] > 0)) {
       errors.push({ file: NET_FILE, path: key, message: 'debe ser positivo' });
     }
   }
   checkSnapshotHz(net, configs.sim, errors);
   checkMaxPlayers(net, errors);
+  checkPendingInputs(net, errors);
+}
+
+/**
+ * @param {any} net
+ * @param {RuleError[]} errors
+ */
+function checkPendingInputs(net, errors) {
+  if (typeof net.maxPendingInputs !== 'number' || typeof net.maxInputQueue !== 'number') return;
+  if (net.maxPendingInputs < net.maxInputQueue) {
+    errors.push({
+      file: NET_FILE,
+      path: 'maxPendingInputs',
+      message: `debe ser >= maxInputQueue (${net.maxInputQueue})`,
+    });
+  }
 }
 
 /**

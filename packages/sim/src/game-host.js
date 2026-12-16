@@ -49,6 +49,8 @@ import { snapshotOf } from './snapshot.js';
  * @property {import('./food-nodes.js').FoodNodes} foodNodes Estado compartido.
  * @property {{ timeOfDay: number, tick: (dt: number) => void }} dayClock Estado compartido.
  * @property {() => import('./terrain-grid.js').TerrainGrid | null} getGrid Estado compartido.
+ * @property {(fn: ((dt: number) => void) | null) => void} setBeforeStep
+ *   Gancho que corre antes de cada paso fijo (una entrada por paso).
  */
 
 /**
@@ -84,22 +86,26 @@ export function sanitizeIntent(raw) {
 
 /**
  * Sistemas de sim y su orden por tick, como un paso `(dt)` que cierra sobre
- * el mundo (el loop de paso fijo llama `step(dt)`).
+ * el mundo (el loop de paso fijo llama `step(dt)`). `beforeStep` corre ANTES
+ * del paso (la cola de entradas del servidor entrega una entrada por paso).
  * @param {import('../../core/src/types.js').World} world
  * @param {() => GameConfigs} getGameConfigs
  * @param {import('./food-nodes.js').FoodNodes} foodNodes
  * @param {() => import('./terrain-grid.js').TerrainGrid | null} getGrid
  * @param {{ timeOfDay: number, tick: (dt: number) => void }} dayClock
  * @param {() => void} onTick Contador de tick del host.
+ * @param {{ beforeStep: ((dt: number) => void) | null }} hooks Gancho mutable
+ *   previo a cada paso fijo (la cola de entradas del servidor).
  * @returns {(dt: number) => void}
  */
-function createTickStep(world, getGameConfigs, foodNodes, getGrid, dayClock, onTick) {
+function createTickStep(world, getGameConfigs, foodNodes, getGrid, dayClock, onTick, hooks) {
   const interact = createInteractSystem(getGameConfigs, foodNodes);
   const sit = createSitSystem(getGameConfigs);
   const movement = createMovementSystem(getGameConfigs, getGrid);
   const metabolism = createMetabolismSystem(getGameConfigs);
   const growth = createGrowthSystem(getGameConfigs);
   return (dt) => {
+    if (hooks.beforeStep) hooks.beforeStep(dt);
     interact(world, dt);
     sit(world, dt);
     movement(world, dt);
@@ -163,6 +169,7 @@ function entityOf(players, id, fn) {
  * @property {() => import('./terrain-grid.js').TerrainGrid | null} getGrid
  * @property {ReturnType<typeof createFixedStepLoop>} loop
  * @property {{ tick: number }} state
+ * @property {{ beforeStep: ((dt: number) => void) | null }} hooks
  */
 
 /**
@@ -202,6 +209,9 @@ function hostApiOf(ctx) {
       if (s.sitToggle) markSitToggle(c, entity);
     },
     advance: (elapsedSec) => ctx.loop.advance(elapsedSec),
+    setBeforeStep(fn) {
+      ctx.hooks.beforeStep = fn;
+    },
     snapshot: () => snapshotOf(world, {
       tick: state.tick, timeOfDay: ctx.dayClock.timeOfDay, foodNodes: ctx.foodNodes,
     }),
@@ -209,11 +219,13 @@ function hostApiOf(ctx) {
 }
 
 /**
- * @param {{ getGameConfigs: () => GameConfigs, capacity?: number }} options
- *   `capacity` por defecto es `net.maxPlayers` (data/net.json).
+ * @param {{ getGameConfigs: () => GameConfigs, capacity?: number, beforeStep?: (dt: number) => void }} options
+ *   `capacity` por defecto es `net.maxPlayers` (data/net.json); `beforeStep`
+ *   es un gancho que corre antes de cada paso fijo (la cola de entradas del
+ *   servidor entrega allí una entrada por jugador y por paso).
  * @returns {GameHost}
  */
-export function createGameHost({ getGameConfigs, capacity }) {
+export function createGameHost({ getGameConfigs, capacity, beforeStep }) {
   const cap = capacity === undefined ? getGameConfigs().net.maxPlayers : capacity;
   const world = createWorld({ capacity: cap });
   const registry = createSpeciesRegistry();
@@ -225,11 +237,12 @@ export function createGameHost({ getGameConfigs, capacity }) {
   /** @type {Map<string, number>} Id externo → id de entidad. */
   const players = new Map();
   const state = { tick: 0 };
+  const hooks = { beforeStep: beforeStep ?? null };
   const step = createTickStep(world, getGameConfigs, foodNodes, getGrid, dayClock, () => {
     state.tick += 1;
-  });
+  }, hooks);
   const loop = createFixedStepLoop({ step, simConfig: () => getGameConfigs().sim });
   return hostApiOf({
-    world, players, registry, getGameConfigs, foodNodes, dayClock, getGrid, loop, state,
+    world, players, registry, getGameConfigs, foodNodes, dayClock, getGrid, loop, state, hooks,
   });
 }

@@ -11,11 +11,16 @@
 import { createGameHost } from '../../sim/src/index.js';
 import { createLocalGameView, createRemoteGameView } from './game-view.js';
 import { createNetClient } from './net-client.js';
+import { createWebSocketTransport } from '../../net/src/transport.js';
+import { wrapSimTransport } from '../../net/src/sim-transport.js';
 import { createInput } from './input.js';
 import { createScene } from './scene.js';
 import { createAudioBus } from './audio-bus.js';
 import { createDebugOverlay } from './debug-overlay.js';
 import { createHud } from './hud.js';
+
+/** Semilla fija del simulador de red (artefacto: determinismo de tests). */
+const SIM_SEED = 1;
 
 /** @typedef {import('./config-runtime.js').ConfigRuntime} ConfigRuntime */
 /** @typedef {import('./game-view.js').GameView} GameView */
@@ -81,16 +86,50 @@ function outputOf(runtime, overlayRoot, atlas, view) {
 }
 
 /**
+ * Cliente de red sobre WebSocket nativo, decorado con el simulador si el
+ * URL trae parámetros (?lag=&jitter=&loss=&stall=&unreliable=1). Sin lag,
+ * jitter ni loss no se crea el decorador (producción sin simulación).
+ * @param {() => GameConfigs} getGameConfigs
+ * @param {string} serverUrl
+ * @param {{ lagSec: number, jitterSec: number, lossProb: number, stallSec: number, unreliable: boolean } | null} sim
+ * @returns {ReturnType<typeof createNetClient>}
+ */
+function netClientOf(getGameConfigs, serverUrl, sim) {
+  let transport = createWebSocketTransport({ socket: new WebSocket(serverUrl) });
+  if (sim && (sim.lagSec > 0 || sim.jitterSec > 0 || sim.lossProb > 0)) {
+    transport = wrapSimTransport({
+      transport,
+      mode: sim.unreliable ? 'unreliable' : 'ordered',
+      lagSec: sim.lagSec,
+      jitterSec: sim.jitterSec,
+      lossProb: sim.lossProb,
+      stallSec: sim.stallSec,
+      seed: SIM_SEED,
+      now: () => performance.now() / 1000,
+      schedule: (fn, delaySec) => setTimeout(fn, delaySec * 1000),
+    });
+  }
+  const net = getGameConfigs().net;
+  return createNetClient({
+    transport,
+    pingIntervalSec: net.pingIntervalSec,
+    pingExpireSec: net.pingExpireSec,
+  });
+}
+
+/**
  * @param {ConfigRuntime} runtime
  * @param {HTMLElement} overlayRoot
  * @param {Atlas} atlas
  * @param {string} [serverUrl] ws://... = modo remoto; vacío = un jugador.
+ * @param {{ lagSec: number, jitterSec: number, lossProb: number, stallSec: number, unreliable: boolean } | null} [sim]
+ *   Simulador de red del URL (?lag=&jitter=&loss=&stall=&unreliable=1).
  * @returns {Game}
  */
-export function setupGame(runtime, overlayRoot, atlas, serverUrl = '') {
+export function setupGame(runtime, overlayRoot, atlas, serverUrl = '', sim = null) {
   const getGameConfigs = () => runtime.getConfigs();
   const view = serverUrl
-    ? createRemoteGameView({ getGameConfigs, net: createNetClient({ url: serverUrl }) })
+    ? createRemoteGameView({ getGameConfigs, net: netClientOf(getGameConfigs, serverUrl, sim) })
     : createLocalGameView({ getGameConfigs, gameHost: createGameHost({ getGameConfigs }) });
   const input = createInput();
   /** @type {FrameStats} */

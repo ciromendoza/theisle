@@ -31,7 +31,10 @@ Estado actual del repositorio. Lo que todavía no existe se marca **pendiente**.
   (bucle `tick()` a `tickHz` con reloj inyectable, difusión de snapshots a
   `snapshotHz` con UNA serialización por envío, salteo por
   `maxBufferedBytes`), `sessions.js` (join → welcome con `configHash`, acuse
-  `lastSeqs`, ventanas de tasa de 1 s, `joinTimeoutSec`) y `main.js`
+  `lastSeqs`, ventanas de tasa de 1 s, `joinTimeoutSec`), `input-queue.js`
+  (una entrada por paso de simulación vía el gancho `beforeStep`, acuse =
+  última seq CONSUMIDA, `queueDepths`, descarte de las más viejas al llenarse
+  `maxInputQueue`) y `main.js`
   (arranque con `fs`, `HOST`/`PORT`, cierre limpio SIGINT/SIGTERM). El loop
   de paso fijo del host limita cada iteración a `maxStepsPerFrame` pasos y
   descarta el tiempo excedente (sin ráfaga tras un bloqueo).
@@ -39,9 +42,15 @@ Estado actual del repositorio. Lo que todavía no existe se marca **pendiente**.
   Canvas 2D), escena (todos los dinos), HUD del jugador local, audio
   posicional, config en caliente y orquestación sobre `GameView`
   (`game-view.js`: vista local con un `createGameHost` en proceso o vista
-  remota con mundo espejo por `applySnapshot`; `net-client.js`: WebSocket
-  nativo con ping/RTT y estadísticas; `game.js` cablea, `boot.js` arranca
-  (con `?server=ws://...` elige modo remoto), `frame-loop.js` dibuja).
+  remota con mundo espejo por `applySnapshot` y PREDICCIÓN del dino local —
+  `prediction.js` (una entrada por tick, reconciliación por acuse, almacén
+  f32 del servidor) y `smoothing.js` (error que decae en
+  `reconcileSmoothSec`, salto sobre `reconcileSnapDistanceM`) —; los otros
+  jugadores se dibujan del último snapshot sin interpolación;
+  `net-client.js` sobre `Transport` (ping/RTT y estadísticas);
+  `game.js` cablea el WebSocket + simulador de red del URL
+  (`?lag=&jitter=&loss=&stall=&unreliable=1`), `boot.js` arranca (con
+  `?server=ws://...` elige modo remoto), `frame-loop.js` dibuja).
   Va sobre `sim`, `net` y `core`.
 - `tools/dev-server.mjs` — servidor estático + SSE (`/__events`) para
   desarrollo, solo `node:http` y `node:fs`.
@@ -75,9 +84,10 @@ semánticas (ver «Validación»).
 | `daynight.json` | Reloj de día/noche: `dayLengthSec`, `startTimeOfDay`, `hourAtZero` y keyframes de tinte `{t, name, color, alpha}`. |
 | `audio.json` | Voces, listener, eventos (fuentes), curva y parámetros de atenuación/paneo. |
 | `sim.json` | Frecuencia de tick y pasos máximos por frame. |
-| `net.json` | Red y servidor: host, puerto, `snapshotHz` (≤ `tickHz`), `maxPlayers` (1..64), `maxInputsPerSec`, `maxMessageBytes`, `maxBufferedBytes`, `joinTimeoutSec` y `rateViolationLimit` (todos con reglas semánticas en `net-rules.js`). |
+| `net.json` | Red y servidor: host, puerto, `snapshotHz` (≤ `tickHz`), `maxPlayers` (1..64), `maxInputsPerSec`, `maxMessageBytes`, `maxBufferedBytes`, `joinTimeoutSec`, `rateViolationLimit`, `maxInputQueue`, `maxPendingInputs` (≥ `maxInputQueue`), `reconcileSmoothSec`, `reconcileSnapDistanceM`, `pingIntervalSec` y `pingExpireSec` (todos positivos; reglas en `net-rules.js`). |
 | `render.json` | Renderer, píxeles por metro, colores de beacon/fondo, devicePixelRatio máximo, instancias por lote, sprite de prueba, umbral del HUD, alfa de nodo agotado y escala vertical del dino sentado. |
 | `atlas.json` | Sprites en píxeles; para el atlas procedural: fondo, colores de prueba y gutter. |
+| `client.json` | Cliente: `showAudio` (boolean; con `true` los visores WebGL2 y Canvas 2D crean el AudioContext y llaman a `onFrame` cada frame — el overlay lo muestra). |
 
 ## Orden por tick
 
@@ -147,9 +157,8 @@ hora (la fracción vive en el reloj, y `startTimeOfDay` no lo mueve).
 ## Pendiente
 
 - Remapeo de teclas: no configurable todavía (las teclas viven en `input.js`).
-- Predicción del cliente e interpolación: pendientes (el remoto dibuja el
-  último snapshot tal cual: se notan los saltos de `snapshotHz` y el retraso
-  de red).
+- Interpolación de los otros jugadores: pendiente (M7d; hoy se dibujan del
+  último snapshot tal cual y se notan los saltos de `snapshotHz`).
 - Snapshot binario o por delta e interés espacial: pendientes (hoy los
   snapshots son JSON completos para todos).
 - Validación de `Origin` y TLS (`wss://`): pendientes.

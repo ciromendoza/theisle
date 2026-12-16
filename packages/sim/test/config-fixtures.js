@@ -97,6 +97,9 @@ export function validBodies() {
       version: 1, host: '127.0.0.1', port: 8081, snapshotHz: 10, maxPlayers: 8,
       maxInputsPerSec: 60, maxMessageBytes: 1024, maxBufferedBytes: 65536,
       joinTimeoutSec: 10, rateViolationLimit: 2,
+      maxInputQueue: 5, maxPendingInputs: 40,
+      reconcileSmoothSec: 0.15, reconcileSnapDistanceM: 3,
+      pingIntervalSec: 1, pingExpireSec: 5,
     },
     foods: validFoodsBody(),
     world: validWorldBody(),
@@ -303,6 +306,9 @@ export function validGameConfigs() {
       host: '127.0.0.1', port: 8081, snapshotHz: 10, maxPlayers: 8,
       maxInputsPerSec: 60, maxMessageBytes: 1024, maxBufferedBytes: 65536,
       joinTimeoutSec: 10, rateViolationLimit: 2,
+      maxInputQueue: 5, maxPendingInputs: 40,
+      reconcileSmoothSec: 0.15, reconcileSnapDistanceM: 3,
+      pingIntervalSec: 1, pingExpireSec: 5,
     },
   });
 }

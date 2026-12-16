@@ -56,6 +56,36 @@
       "type": "integer",
       "default": 2,
       "description": "Ventanas de 1 s consecutivas con exceso antes de cerrar la conexión (regla: positivo)."
+    },
+    "maxInputQueue": {
+      "type": "integer",
+      "default": 5,
+      "description": "Cola de entradas por jugador en el servidor (regla: positivo). Al llenarse se descartan las más viejas."
+    },
+    "maxPendingInputs": {
+      "type": "integer",
+      "default": 40,
+      "description": "Entradas sin confirmar del cliente (regla: positivo y >= maxInputQueue). Al superarlo se descartan las más viejas y se cuenta en el overlay."
+    },
+    "reconcileSmoothSec": {
+      "type": "number",
+      "default": 0.15,
+      "description": "Duración del decaimiento del error de reconciliación en el cliente (regla: positivo)."
+    },
+    "reconcileSnapDistanceM": {
+      "type": "number",
+      "default": 3,
+      "description": "Si el error de reconciliación supera esta distancia, el cliente salta en vez de suavizar (regla: positivo)."
+    },
+    "pingIntervalSec": {
+      "type": "number",
+      "default": 1,
+      "description": "Intervalo del ping del cliente (también ventana de KB/s) (regla: positivo)."
+    },
+    "pingExpireSec": {
+      "type": "number",
+      "default": 5,
+      "description": "Los pings sin respuesta más viejos que esto se olvidan (regla: positivo)."
     }
   }
 }

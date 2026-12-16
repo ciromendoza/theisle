@@ -11,8 +11,20 @@ acá solo hay mecanismo.
   `data/sim.json` (`tickHz`, `maxStepsPerFrame`), se consulta en cada avance y
   así una recarga en caliente surte efecto. El tiempo entra siempre como
   parámetro: este paquete no mide tiempos por su cuenta.
-- `createGameHost({ getGameConfigs, capacity })` → host headless con N
-  jugadores (`capacity` por defecto `net.maxPlayers` de `data/net.json`): `addPlayer(id, { species? })` (devuelve el id de entidad; especie
+- `stepEntityMovement(state, intent, params, terrain, dt)` (step-movement.js)
+  → la física del dino, PURA y compartida por el sistema de movimiento y la
+  predicción del cliente: intención × velocidad × multiplicador de terreno ×
+  dt con colisión por ejes (x primero, después y: desliza por las paredes).
+  MUTA `state.x/y` y devuelve void. Reproduce el almacén del servidor:
+  posición e intención en f32 (`Math.fround`) como los Float32Array del mundo.
+  La intención llega saneada (el host en `setInput`, el predictor con
+  `sanitizeIntent`); `maxIntentLength` documenta el contrato. El dino sentado
+  o muerto no se mueve.
+- `createGameHost({ getGameConfigs, capacity, beforeStep })` → host headless
+  con N jugadores (`capacity` por defecto `net.maxPlayers` de `data/net.json`;
+  `beforeStep` es un gancho que corre antes de cada paso fijo — el servidor
+  entrega allí una entrada de su cola por jugador y por paso — y también se
+  instala con `setBeforeStep(fn)`): `addPlayer(id, { species? })` (devuelve el id de entidad; especie
   por defecto la de `entity.json`, spawn la de `world.json`; al reutilizar una
   entidad liberada resetea TODOS sus componentes: nada de hambre, sed,
   sentado ni latch heredados), `removePlayer(id)`, `setInput(id, intent)`
@@ -146,10 +158,12 @@ acá solo hay mecanismo.
   `sitting.staminaRegenPerSec` >= 0, multiplicadores de la actividad `sit` >
   0 y `render.json -> sittingScale` en (0, 1], y las de red
   (`net-rules.js`): `snapshotHz` > 0 y <= `tickHz` de `sim.json`,
-  `maxPlayers` entero en 1..64 (el tope del mundo de core) y positivos en
+  `maxPlayers` entero en 1..64 (el tope del mundo de core), positivos en
   `maxInputsPerSec`, `maxMessageBytes`, `maxBufferedBytes`,
-  `joinTimeoutSec` y `rateViolationLimit`. Cada error trae
-  `file`, `path` y `message`.
+  `joinTimeoutSec`, `rateViolationLimit`, `maxInputQueue`,
+  `maxPendingInputs` (>= `maxInputQueue`), `reconcileSmoothSec`,
+  `reconcileSnapDistanceM`, `pingIntervalSec` y `pingExpireSec`. Cada error
+  trae `file`, `path` y `message`.
 - `createSpeciesRegistry()` → `{ idOf(name), nameOf(id) }`: ids estables por
   nombre; solo agrega, nunca reordena ni reutiliza.
 - `ensureDinoComponents(world)` / `componentsOf(world)` / `spawnDino(world,

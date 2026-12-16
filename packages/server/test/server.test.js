@@ -48,10 +48,14 @@ test('los inputs mueven al jugador y el snapshot acusa la última seq por jugado
   for (let seq = 1; seq <= 5; seq += 1) a.ws.send(JSON.stringify(inputMsg(seq, 1, 0)));
   for (let seq = 1; seq <= 3; seq += 1) b.ws.send(JSON.stringify(inputMsg(seq, 0, 1)));
   await settle();
-  h.tick(0.1);
+  // La cola consume UNA entrada por paso de simulación (M7c): 5 pasos de
+  // 0.05 s para consumir las 5 de A y las 3 de B.
+  h.tick(0.25);
   const snap = await a.until((m) => m.t === 'snapshot');
-  assert.strictEqual(snap.lastSeqs[wa.playerId], 5, 'acuse de A = 5');
+  assert.strictEqual(snap.lastSeqs[wa.playerId], 5, 'acuse de A = 5 (última consumida)');
   assert.strictEqual(snap.lastSeqs[wb.playerId], 3, 'acuse de B = 3 (sin mezclar)');
+  assert.strictEqual(snap.queueDepths[wa.playerId], 0, 'cola de A vacía tras consumir');
+  assert.strictEqual(snap.queueDepths[wb.playerId], 0, 'cola de B vacía tras consumir');
   const pa = snap.snapshot.players.find((/** @type {any} */ p) => p.id === wa.playerId);
   assert.ok(pa, 'A está en el snapshot');
   assert.ok(pa.pos[0] > 0, `A se movió: pos (${pa.pos[0]}, ${pa.pos[1]})`);

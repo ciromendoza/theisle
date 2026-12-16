@@ -44,11 +44,13 @@ test('el exceso de msgs/seg se descarta y cierra tras rateViolationLimit ventana
   const wa = await a.next();
   for (let seq = 1; seq <= 8; seq += 1) a.ws.send(JSON.stringify(inputMsg(seq, 1, 0)));
   await settle();
-  h.tick(0.1);
-  const snap = await a.until((m) => m.t === 'snapshot');
   // La ventana cuenta TODOS los mensajes (el join incluido): 9 recibidos,
-  // los primeros 5 procesados = join + inputs 1..4; los 4 excedentes, no.
+  // los primeros 5 admitidos = join + inputs 1..4 (encolados); los 4
+  // excedentes, no. La cola consume UNA entrada por paso (M7c): 5 pasos.
+  h.tick(0.25);
+  const snap = await a.until((m) => m.t === 'snapshot');
   assert.strictEqual(snap.lastSeqs[wa.playerId], 4, 'los excedentes de la ventana se descartan');
+  assert.strictEqual(snap.queueDepths[wa.playerId], 0, 'cola vacía tras consumir las 4');
   h.tick(1.05);
   for (let seq = 9; seq <= 16; seq += 1) a.ws.send(JSON.stringify(inputMsg(seq, 1, 0)));
   await settle();

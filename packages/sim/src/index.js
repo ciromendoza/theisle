@@ -7,6 +7,7 @@
  */
 export { createFixedStepLoop } from './fixed-step-loop.js';
 export { createMovementSystem } from './movement.js';
+export { stepEntityMovement } from './step-movement.js';
 export { createMetabolismSystem } from './metabolism.js';
 export { createGrowthSystem } from './growth.js';
 export { evalCurve, statAt, statsAt, stageOf, nextGrowth } from './curves.js';

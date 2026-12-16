@@ -1,8 +1,13 @@
 // @ts-check
 /**
  * Servidor WebSocket que ejecuta el host de juego: sesiones (sessions.js) y
- * bucle. Difusión de snapshots a snapshotHz con UNA serialización por envío y
- * salteo de clientes con bufferedAmount > maxBufferedBytes. El `clock` es
+ * bucle. La cola de entradas por jugador entrega UNA entrada por paso de
+ * simulación (gancho beforeStep del host); con la cola vacía repite la última
+ * intención sin eventos. El acuse (`lastSeqs`) es la última seq CONSUMIDA y
+ * `queueDepths` la profundidad de cada cola; ambos se leen al terminar el
+ * último paso de cada avance y el snapshot se serializa después (posición y
+ * acuse consistentes). Difusión a snapshotHz con UNA serialización por envío
+ * y salteo de clientes con bufferedAmount > maxBufferedBytes. El `clock` es
  * inyectable; `tick()` (a tickHz) avanza el host con su loop de paso fijo:
  * cada iteración limita a maxStepsPerFrame pasos y el tiempo excedente se
  * descarta (si el proceso se bloquea no hay ráfaga al reanudar). Sin join en
@@ -20,12 +25,21 @@ import {
 /** @typedef {import('./sessions.js').Session} Session */
 
 /**
- * Difunde el snapshot del host (sin tocar) con el acuse de entradas; serializa
- * UNA vez y saltea a los clientes con el buffer lleno.
+ * Difunde el snapshot del host (sin tocar) con el acuse de entradas y la
+ * profundidad de colas; serializa UNA vez y saltea a los clientes con el
+ * buffer lleno.
  * @param {ServerCtx} ctx
  */
 function broadcast(ctx) {
-  const msg = { t: 'snapshot', snapshot: ctx.gameHost.snapshot(), lastSeqs: Object.fromEntries(ctx.lastSeqs) };
+  /** @type {Record<string, number>} */
+  const lastSeqs = {};
+  /** @type {Record<string, number>} */
+  const queueDepths = {};
+  for (const [id, queue] of ctx.queues) {
+    lastSeqs[id] = queue.lastConsumedSeq();
+    queueDepths[id] = queue.depth();
+  }
+  const msg = { t: 'snapshot', snapshot: ctx.gameHost.snapshot(), lastSeqs, queueDepths };
   const text = JSON.stringify(msg);
   const max = netOf(ctx).maxBufferedBytes;
   for (const session of ctx.sessions) {
@@ -70,6 +84,7 @@ function tick(ctx) {
  * @param {WebSocketServer} wss
  */
 function closeServer(ctx, wss) {
+  ctx.gameHost.setBeforeStep(null);
   for (const session of ctx.sessions) {
     try {
       session.ws.terminate();
@@ -115,11 +130,25 @@ export function createGameServer(options) {
     clock: options.clock,
     log: options.log ?? (() => {}),
     sessions: new Set(),
-    lastSeqs: new Map(),
+    queues: new Map(),
     nextId: 1,
     snapAccum: 0,
     lastTick: options.clock(),
   };
+  // Una entrada por jugador y por paso de simulación (cola vacía = repetir
+  // la última intención sin eventos).
+  options.gameHost.setBeforeStep(() => {
+    for (const [playerId, queue] of ctx.queues) {
+      const item = queue.consume();
+      if (item) {
+        try {
+          ctx.gameHost.setInput(playerId, item.intent);
+        } catch {
+          // el jugador ya no está en el host
+        }
+      }
+    }
+  });
   const wss = new WebSocketServer({
     host: options.bindHost ?? net.host,
     port: options.port ?? net.port,

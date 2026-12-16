@@ -10,13 +10,20 @@
  * C→S  {"t":"input","seq":0,"x":0,"y":0,"run":false,"interact":false,"sitToggle":false}
  * C→S  {"t":"ping","n":0}
  * S→C  {"t":"welcome","playerId":"jugador-1","configHash":"a1b2c3d4","tickHz":20,"snapshotHz":10}
- * S→C  {"t":"snapshot","snapshot":{...},"lastSeqs":{"jugador-1":5}}
+ * S→C  {"t":"snapshot","snapshot":{...},"lastSeqs":{"jugador-1":5},"queueDepths":{"jugador-1":2}}
  * S→C  {"t":"pong","n":0}
  * S→C  {"t":"error","reason":"servidor lleno"}
  *
- * En snapshot, `snapshot` es el snapshot del host SIN TOCAR y `lastSeqs` es el
- * acuse de entradas: por jugador, la seq del último input procesado (0 si aún
- * no procesó ninguno). Los campos extra de cada mensaje se ignoran.
+ * Cola de entradas: el servidor encola cada `input` por jugador (orden de
+ * seq; una entrada por paso de simulación; cola acotada por maxInputQueue y,
+ * al llenarse, se descartan las más viejas; las seq repetidas o menores o
+ * iguales que la última consumida se ignoran). En snapshot, `snapshot` es el
+ * snapshot del host SIN TOCAR, `lastSeqs` es el acuse (por jugador, la seq de
+ * la última entrada CONSUMIDA — 0 si aún no consumió ninguna) y `queueDepths`
+ * (opcional) es la profundidad de la cola del servidor por jugador. Se
+ * calculan al terminar el último paso de cada avance, y el snapshot se
+ * serializa después: posición y acuse viajan consistentes. Los campos extra
+ * de cada mensaje se ignoran.
  */
 
 /** Tipos de mensaje conocidos, por dirección. */
@@ -92,6 +99,9 @@ const VALIDATORS = {
   snapshot(m) {
     if (!isPlainObject(m.snapshot)) return 'campo invalido: snapshot.snapshot';
     if (!isValidLastSeqs(m.lastSeqs)) return 'campo invalido: snapshot.lastSeqs';
+    if (m.queueDepths !== undefined && !isValidLastSeqs(m.queueDepths)) {
+      return 'campo invalido: snapshot.queueDepths';
+    }
     return null;
   },
   pong(m) {

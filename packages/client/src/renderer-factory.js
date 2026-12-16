@@ -16,17 +16,17 @@ import { createCanvas2DRenderer } from './canvas2d-renderer.js';
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ getRenderConfig: () => RenderSettings, atlas: Atlas }} options
+ * @param {{ getRenderConfig: () => RenderSettings, atlas: Atlas, audio: { onFrame: () => void }, getShowAudio: () => boolean }} options
  * @returns {{ renderer: Renderer, notice: string | null }}
  */
-export function createRenderer(canvas, { getRenderConfig, atlas }) {
+export function createRenderer(canvas, { getRenderConfig, atlas, audio, getShowAudio }) {
   try {
-    return { renderer: createWebGL2Renderer(canvas, { getRenderConfig, atlas }), notice: null };
+    return { renderer: createWebGL2Renderer(canvas, { getRenderConfig, atlas, audio, getShowAudio }), notice: null };
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause);
     const notice = message.includes('WebGL2 no disponible')
       ? 'WebGL2 no disponible, usando Canvas 2D'
       : message;
-    return { renderer: createCanvas2DRenderer(canvas, { getRenderConfig, atlas }), notice };
+    return { renderer: createCanvas2DRenderer(canvas, { getRenderConfig, atlas, audio, getShowAudio }), notice };
   }
 }

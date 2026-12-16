@@ -20,10 +20,17 @@ import { createRenderer } from './renderer-factory.js';
  * @param {ConfigRuntime} runtime
  * @param {Atlas} atlas
  * @param {HTMLCanvasElement} canvas
+ * @param {{ onFrame: () => void }} audio
  * @returns {RendererBundle}
  */
-export function createRendererBundle(runtime, atlas, canvas) {
-  return createRenderer(canvas, { getRenderConfig: () => runtime.get('render'), atlas });
+export function createRendererBundle(runtime, atlas, canvas, audio) {
+  return createRenderer(canvas, {
+    getRenderConfig: () => runtime.get('render'),
+    atlas,
+    audio,
+    // showAudio (data/client.json): los visores tienen SIEMPRE audio activo.
+    getShowAudio: () => runtime.get('client').showAudio === true,
+  });
 }
 
 /**
@@ -47,7 +54,7 @@ function swapCanvas(oldCanvas) {
 export function swapRenderer(session, runtime) {
   session.bundle.dispose();
   session.canvas = swapCanvas(session.canvas);
-  session.bundle = createRendererBundle(runtime, session.atlas, session.canvas);
+  session.bundle = createRendererBundle(runtime, session.atlas, session.canvas, session.game.audio);
 }
 
 /**
