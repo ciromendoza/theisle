@@ -96,8 +96,7 @@ export async function boot() {
   const serverUrl = serverUrlFrom(search);
   const sim = serverUrl ? netSimFrom(search) : null;
   /** @type {Session} */
-  const game = setupGame(runtime, overlayRoot, atlas, serverUrl, sim);
-  const session = { canvas, bundle: createRendererBundle(runtime, atlas, canvas, game.audio), atlas, game };
+  const session = { canvas, bundle: createRendererBundle(runtime, atlas, canvas), atlas, game: setupGame(runtime, overlayRoot, atlas, serverUrl, sim) };
   assertRenderer(session.bundle.renderer);
   wireFirstGesture(session.game);
   runtime.onChange('audio', '', () => session.game.audio.refresh());

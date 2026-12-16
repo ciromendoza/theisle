@@ -36,7 +36,6 @@
  * @property {number} [drawCalls]
  * @property {number} [cellsDrawn]
  * @property {number} [timeOfDay]
- * @property {boolean} [showAudio]
  * @property {NetLine} [net]
  * @property {string | null} [notice]
  */
@@ -89,9 +88,6 @@ export function createDebugOverlay({ root }) {
       }
       if (stats.timeOfDay !== undefined) {
         lines.push(`timeOfDay ${stats.timeOfDay.toFixed(3)}`);
-      }
-      if (stats.showAudio !== undefined) {
-        lines.push(`showAudio: ${String(stats.showAudio)}`);
       }
       if (stats.net) {
         lines.push(...netLinesOf(stats.net));

@@ -98,19 +98,16 @@ function drawSpritesOn(ctx, batch, atlas, frame) {
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ getRenderConfig: () => RenderSettings, atlas: Atlas, audio: { onFrame: () => void }, getShowAudio: () => boolean }} options
+ * @param {{ getRenderConfig: () => RenderSettings, atlas: Atlas }} options
  * @returns {Renderer}
  */
-export function createCanvas2DRenderer(canvas, { getRenderConfig, atlas, audio, getShowAudio }) {
+export function createCanvas2DRenderer(canvas, { getRenderConfig, atlas }) {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('sin contexto 2d en el canvas');
   /** @type {{ sprites: number, drawCalls: number }} */
   const frame = { sprites: 0, drawCalls: 0 };
   return {
     begin(camera) {
-      // Audio SIEMPRE activo: crear el AudioContext y bombear onFrame cada
-      // frame, en ambos visores (showAudio de data/client.json).
-      if (getShowAudio()) audio.onFrame();
       frame.sprites = 0;
       frame.drawCalls = 0;
       beginFrame(ctx, canvas, camera, cappedDevicePixelRatio(getRenderConfig().maxDevicePixelRatio));

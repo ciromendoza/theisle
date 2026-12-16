@@ -87,7 +87,6 @@ semánticas (ver «Validación»).
 | `net.json` | Red y servidor: host, puerto, `snapshotHz` (≤ `tickHz`), `maxPlayers` (1..64), `maxInputsPerSec`, `maxMessageBytes`, `maxBufferedBytes`, `joinTimeoutSec`, `rateViolationLimit`, `maxInputQueue`, `maxPendingInputs` (≥ `maxInputQueue`), `reconcileSmoothSec`, `reconcileSnapDistanceM`, `pingIntervalSec` y `pingExpireSec` (todos positivos; reglas en `net-rules.js`). |
 | `render.json` | Renderer, píxeles por metro, colores de beacon/fondo, devicePixelRatio máximo, instancias por lote, sprite de prueba, umbral del HUD, alfa de nodo agotado y escala vertical del dino sentado. |
 | `atlas.json` | Sprites en píxeles; para el atlas procedural: fondo, colores de prueba y gutter. |
-| `client.json` | Cliente: `showAudio` (boolean; con `true` los visores WebGL2 y Canvas 2D crean el AudioContext y llaman a `onFrame` cada frame — el overlay lo muestra). |
 
 ## Orden por tick
 

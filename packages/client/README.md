@@ -120,10 +120,6 @@ La interfaz `Renderer`, la interfaz del `AudioBus`, las fórmulas de
 
 ## Qué NO hace este paquete
 
-- El audio de los visores es SIEMPRE activo: ambos renderers (WebGL2 y
-  Canvas 2D) crean el AudioContext y llaman a `audio.onFrame()` en cada
-  frame, gateados por `showAudio` de `data/client.json` (default y valor
-  `true`; el overlay lo muestra como `showAudio: true`).
 - No define reglas de juego ni números de juego (viven en `data/`); los
   colores por barra y el gutter del atlas procedural son presentación del
   generador (el umbral de tinte del HUD vive en `render.json`).

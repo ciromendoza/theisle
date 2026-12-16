@@ -196,10 +196,10 @@ function endFrame(state) {
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ getRenderConfig: () => RenderSettings, atlas: Atlas, audio: { onFrame: () => void }, getShowAudio: () => boolean }} options
+ * @param {{ getRenderConfig: () => RenderSettings, atlas: Atlas }} options
  * @returns {Renderer & { dispose: () => void }}
  */
-export function createWebGL2Renderer(canvas, { getRenderConfig, atlas, audio, getShowAudio }) {
+export function createWebGL2Renderer(canvas, { getRenderConfig, atlas }) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false });
   if (!gl) throw new Error('WebGL2 no disponible');
   const white = atlas.sprites.white;
@@ -226,12 +226,7 @@ export function createWebGL2Renderer(canvas, { getRenderConfig, atlas, audio, ge
     },
   });
   return {
-    begin: (camera) => {
-      // Audio SIEMPRE activo: crear el AudioContext y bombear onFrame cada
-      // frame, en ambos visores (showAudio de data/client.json).
-      if (getShowAudio()) audio.onFrame();
-      beginFrame(state, camera);
-    },
+    begin: (camera) => beginFrame(state, camera),
     drawRects: (batch) => drawRectsOn(state, batch),
     drawCircles: (batch) => drawCirclesOn(state, batch),
     drawSprites: (batch) => drawSpritesOn(state, batch),

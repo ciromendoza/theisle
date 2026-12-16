@@ -114,7 +114,6 @@ export function startFrameLoop(session) {
       drawCalls: s.drawCalls,
       cellsDrawn: out.cellsDrawn,
       timeOfDay: view.getTimeOfDay(),
-      showAudio: runtime.get('client').showAudio,
       net: view.getNetStats(),
       notice: session.bundle.notice,
     });

@@ -17,7 +17,7 @@ import { checkGameConfig } from './config-rules.js';
 /** Archivos de data/ que administra la carga, en orden (net va después de sim: sus reglas leen tickHz). */
 export const CONFIG_FILES = [
   'sim', 'entity', 'species', 'curves', 'metabolism', 'foods', 'world',
-  'terrain', 'map', 'daynight', 'audio', 'render', 'atlas', 'client', 'net',
+  'terrain', 'map', 'daynight', 'audio', 'render', 'atlas', 'net',
 ];
 
 /** Archivos cuyo contenido alimenta las reglas semánticas del juego. */

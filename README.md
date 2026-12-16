@@ -47,8 +47,7 @@ simular en el URL (`?lag=&jitter=&loss=&stall=&unreliable=1`). Sin combate.
   `audio.json`, `sim.json`, `net.json` (host, puerto, snapshotHz,
   maxPlayers, límites de mensajes y bytes, joinTimeoutSec,
   rateViolationLimit, colas de entradas y parámetros de predicción),
-  `render.json`, `atlas.json`, `client.json` (`showAudio`: el audio de los
-  visores es siempre activo) y sus esquemas en
+  `render.json`, `atlas.json` y sus esquemas en
   `data/schema/`. Cero constantes de juego en el código: los números son
   marcadores a calibrar y viven acá (los defaults de cada campo viven en su
   esquema).

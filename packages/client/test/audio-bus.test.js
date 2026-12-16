@@ -2,10 +2,9 @@
 /**
  * Contrato de createAudioBus: exige { getAudioConfig } — la función que
  * devuelve la config vigente, el shape que main.js debe pasar — y devuelve la
- * interfaz del bus. Solo la construcción, setListener, refresh, onFrame (la
- * bomba de los visores) y la cola pendiente se prueban en Node, con un
- * AudioContext falso para el arranque diferido de voces (sin tocar el
- * entorno de audio real).
+ * interfaz del bus. Solo la construcción, setListener, refresh y la cola
+ * pendiente se prueban en Node, con un AudioContext falso para el arranque
+ * diferido de voces (sin tocar el entorno de audio real).
  */
 import test from 'node:test';
 import assert from 'node:assert';
@@ -31,7 +30,7 @@ test('createAudioBus({ getAudioConfig }) devuelve la interfaz del bus', () => {
       return config;
     },
   });
-  for (const method of ['unlock', 'onFrame', 'setListener', 'playAt', 'refresh']) {
+  for (const method of ['unlock', 'setListener', 'playAt', 'refresh']) {
     assert.strictEqual(typeof bus[method], 'function', method);
   }
   assert.strictEqual(bus.isUnlocked, false);
@@ -102,29 +101,6 @@ test('las voces arrancan recién cuando el contexto queda running', async () => 
     assert.strictEqual(ctx.started, 0, 'nada arranca con el contexto suspendido');
     await new Promise((resolve) => setTimeout(resolve, 0));
     assert.strictEqual(ctx.started, 1, 'la voz pendiente arranca al quedar running');
-  } finally {
-    Reflect.deleteProperty(globalThis, 'AudioContext');
-  }
-});
-
-test('onFrame crea el AudioContext y bombea las voces pendientes', () => {
-  const ctx = createFakeAudioContext();
-  Reflect.set(globalThis, 'AudioContext', function AudioContext() {
-    return ctx;
-  });
-  try {
-    const bus = createAudioBus({ getAudioConfig: () => config });
-    bus.onFrame();
-    assert.strictEqual(bus.isUnlocked, true, 'onFrame crea el AudioContext');
-    const voice = bus.playAt('beacon', { xM: 8, yM: 0 });
-    bus.onFrame();
-    assert.strictEqual(ctx.started, 0, 'suspendido: la voz sigue pendiente');
-    ctx.state = 'running';
-    bus.onFrame();
-    assert.strictEqual(ctx.started, 1, 'running: onFrame arranca la voz pendiente');
-    voice.stop();
-    bus.onFrame();
-    assert.strictEqual(ctx.started, 1, 'sin pendientes no arranca nada más');
   } finally {
     Reflect.deleteProperty(globalThis, 'AudioContext');
   }
