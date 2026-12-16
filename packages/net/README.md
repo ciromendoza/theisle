@@ -65,6 +65,30 @@ El tamaño máximo por mensaje (`maxMessageBytes`, data/net.json) se valida acá
 La tasa de mensajes por segundo y el cierre por reincidencia los aplica el
 servidor, no el protocolo.
 
+## Interpolación de snapshots (M7d)
+
+- `clock-sync.js` → estimador de offset reloj cliente−servidor: `observe(tick,
+  clientTimeSec, serverTimeSec)` registra llegadas y `offsetSec()` devuelve el
+  **mínimo** de (llegada − servidor) dentro de la ventana
+  `clockSyncWindowSec` (net.json); `count()` y `reset()` (el reinicio SOLO
+  ocurre por un welcome nuevo). Los ticks duplicados o menores o iguales al
+  último procesado se IGNORAN sin efecto: ningún reinicio por heurística.
+- `snapshot-buffer.js` → buffer de snapshots indexado por tiempo de servidor
+  (`serverTimeSec = tick / tickHz`). `push(tick, serverTimeSec, snapshot)` →
+  boolean (false para duplicados o reordenados: tick <= último procesado);
+  `sample(renderTimeSec)` → `{ players, underrun, latest, count }`:
+  interpolación lineal exacta de `pos` y `growth` entre los dos snapshots que
+  rodean el render, el resto de los campos en escalón (snapshot <= render),
+  antes del primer snapshot se usa el primero, superado el último se mantiene
+  la última posición y cuenta underrun (sin extrapolar), un hueco se
+  interpola entre los que lo rodean, un jugador aparece desde su primera
+  muestra y desaparece cuando el paso de referencia ya no lo contiene, y un
+  salto mayor que `teleportDistanceM` se dibuja sin interpolar. La poda por
+  `snapshotBufferSec` conserva siempre al menos dos muestras; `reset()` es el
+  reinicio explícito (welcome nuevo).
+
 ## Tests
 
-`npm test` (requiere `npm ci` antes) corre `test/protocol.test.js`.
+`npm test` (requiere `npm ci` antes) corre `test/protocol.test.js`,
+`test/clock-sync.test.js` y `test/snapshot-buffer.test.js` (incluidos los seis
+casos de borde del buffer, cada uno con su test).

@@ -23,6 +23,10 @@
  * @property {number} [pendingInputs]
  * @property {number} [pendingDropped]
  * @property {number | null} [serverQueueDepth]
+ * @property {number | null} [interpDelaySec]
+ * @property {number} [bufferCount]
+ * @property {number | null} [clockOffsetMs]
+ * @property {number} [underrunsPerSec]
  */
 
 /**
@@ -62,6 +66,11 @@ function netLinesOf(net) {
     const queue = net.serverQueueDepth === null || net.serverQueueDepth === undefined
       ? '-' : String(net.serverQueueDepth);
     lines.push(`pred  error ${err}  |  correcciones/s ${net.correctionsPerSec ?? 0}  |  pend ${net.pendingInputs ?? 0} (desc ${net.pendingDropped ?? 0})  |  cola servidor ${queue}`);
+    const delay = net.interpDelaySec === null || net.interpDelaySec === undefined
+      ? '-' : `${net.interpDelaySec.toFixed(3)} s`;
+    const off = net.clockOffsetMs === null || net.clockOffsetMs === undefined
+      ? '-' : `${net.clockOffsetMs.toFixed(1)} ms`;
+    lines.push(`interp  retraso ${delay}  |  buffer ${net.bufferCount ?? 0}  |  offset ${off}  |  underruns/s ${net.underrunsPerSec ?? 0}`);
     if (net.hashMismatch) lines.push('aviso: configHash distinto al del servidor (data/ desincronizada)');
   }
   return lines;

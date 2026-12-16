@@ -75,21 +75,37 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   audio y overlay. Dos implementaciones: **local** (un host `createGameHost`
   en proceso con un jugador: `pushInput` → `advanceFrame`) y **remota**
   (`?server=`: mundo espejo por `applySnapshot` + PREDICCIÓN del dino local
-  con reconciliación y suavizado; los otros jugadores se dibujan del último
-  snapshot SIN interpolación — M7d —). Expone `getWorld`, `getLocalEntity`,
+  con reconciliación y suavizado; los otros jugadores se INTERPOLAN — M7d —
+  desde `remote-view.js`, re-exportado por `game-view.js` junto con los
+  typedefs). El snapshot crudo escribe el mundo espejo al llegar (la vista
+  anclada) y cada frame la interpolación sobrescribe las posiciones de los
+  remotos con el sample del buffer. Expone `getWorld`, `getLocalEntity`,
   `getLocalPos`, `getFoodNodes`, `getTimeOfDay`, `getDaylight`,
   `getPlayerGrowth`, `getGrid`, `getNetStats` (modo, conexión, RTT, KB/s,
   bytes por snapshot, `hashMismatch`, error de predicción, correcciones/s,
-  pendientes, cola del servidor) y `spawn` (solo local). Los máximos NO se
-  replican: el HUD los calcula del growth actual con las configs, iguales en
-  ambos modos.
+  pendientes, cola del servidor, e interpolación: `interpDelaySec`,
+  `bufferCount`, `clockOffsetMs`, `underrunsPerSec`) y `spawn` (solo local).
+  Los máximos NO se replican: el HUD los calcula del growth actual con las
+  configs, iguales en ambos modos.
+- `remote-interpolation.js` → el glue de la interpolación remota (M7d): junta
+  `net/clock-sync.js` y `net/snapshot-buffer.js` en la vista. `observe`
+  (sellado por llegada), `step` (sample a `renderTime = now − offset −
+  interpolationDelaySec` y sobrescritura de los remotos; la entrada local sale
+  idéntica del mundo), `reset` (SOLO por un welcome nuevo: estimador, buffer y
+  borrado de las entidades remotas del mundo espejo) y `stats`. El estimador y
+  el buffer IGNORAN (sin efecto) los snapshots con tick <= último procesado:
+  ningún reinicio por heurística.
 - `net-client.js` → cliente de red sobre un `Transport` (net/transport.js:
   WebSocket NATIVO del navegador, opcionalmente decorado por el simulador):
   envía el `join`, valida cada mensaje con `packages/net`, manda un ping cada
   `pingIntervalSec` (net.json; el RTT sale del pong), acumula los KB/s de esa
   misma ventana y anota los bytes del último snapshot (`pingExpireSec` olvida
-  los pings huérfanos). La pérdida de conexión avisa por el overlay y nunca
-  lanza errores.
+  los pings huérfanos). Cada snapshot y welcome se ENCOLA sellado con la hora
+  del reloj inyectado (`now`, segundos) en el instante en que el Transport
+  ENTREGA el mensaje (incluye la latencia del simulador) y `drainMessages()`
+  los despacha en orden a los handlers con `(msg, arrivalTimeSec)`; la vista
+  los drena al inicio de cada frame. La pérdida de conexión avisa por el
+  overlay y nunca lanza errores.
 - `game.js` → cableado del juego sobre la vista (local o remota) y la salida
   (escena, HUD, audio y overlay): acá no vive estado de juego. Con `?server=`
   arma el Transport (WebSocket + simulador si el URL trae `?lag=&jitter=&loss=
@@ -103,9 +119,11 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   frame y de sim, FPS, errores de config, renderer, sprites, draws, celdas de
   terreno dibujadas por frame, timeOfDay con 3 decimales y las estadísticas
   de red: modo local/remoto, estado de conexión, RTT del ping/pong,
-  jugadores, KB/s, bytes por snapshot, aviso si el `configHash` difiere, y la
+  jugadores, KB/s, bytes por snapshot, aviso si el `configHash` difiere, la
   predicción: error (m), correcciones/s, entradas pendientes (con las
-  descartadas por `maxPendingInputs`) y profundidad de la cola del servidor):
+  descartadas por `maxPendingInputs`) y profundidad de la cola del servidor,
+  y la interpolación de los remotos (M7d): retraso deliberado, snapshots en
+  el buffer, offset de reloj estimado y underruns/s):
   el dino respawnea solo si
   cambia `entity.species` en caliente (de pie, con la nueva especie y sin
   marca de sentado pendiente); el resto de los cambios de `data/` se

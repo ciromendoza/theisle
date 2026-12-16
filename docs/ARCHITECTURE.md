@@ -46,7 +46,10 @@ Estado actual del repositorio. Lo que todavía no existe se marca **pendiente**.
   `prediction.js` (una entrada por tick, reconciliación por acuse, almacén
   f32 del servidor) y `smoothing.js` (error que decae en
   `reconcileSmoothSec`, salto sobre `reconcileSnapDistanceM`) —; los otros
-  jugadores se dibujan del último snapshot sin interpolación;
+  jugadores se INTERPOLAN (M7d) desde el buffer de snapshots por tiempo de
+  servidor (`remote-interpolation.js` sobre `net/clock-sync.js` +
+  `net/snapshot-buffer.js`, retraso deliberado `interpolationDelaySec`,
+  reinicio SOLO por welcome nuevo);
   `net-client.js` sobre `Transport` (ping/RTT y estadísticas);
   `game.js` cablea el WebSocket + simulador de red del URL
   (`?lag=&jitter=&loss=&stall=&unreliable=1`), `boot.js` arranca (con
@@ -84,7 +87,7 @@ semánticas (ver «Validación»).
 | `daynight.json` | Reloj de día/noche: `dayLengthSec`, `startTimeOfDay`, `hourAtZero` y keyframes de tinte `{t, name, color, alpha}`. |
 | `audio.json` | Voces, listener, eventos (fuentes), curva y parámetros de atenuación/paneo. |
 | `sim.json` | Frecuencia de tick y pasos máximos por frame. |
-| `net.json` | Red y servidor: host, puerto, `snapshotHz` (≤ `tickHz`), `maxPlayers` (1..64), `maxInputsPerSec`, `maxMessageBytes`, `maxBufferedBytes`, `joinTimeoutSec`, `rateViolationLimit`, `maxInputQueue`, `maxPendingInputs` (≥ `maxInputQueue`), `reconcileSmoothSec`, `reconcileSnapDistanceM`, `pingIntervalSec` y `pingExpireSec` (todos positivos; reglas en `net-rules.js`). |
+| `net.json` | Red y servidor: host, puerto, `snapshotHz` (≤ `tickHz`), `maxPlayers` (1..64), `maxInputsPerSec`, `maxMessageBytes`, `maxBufferedBytes`, `joinTimeoutSec`, `rateViolationLimit`, `maxInputQueue`, `maxPendingInputs` (≥ `maxInputQueue`), `reconcileSmoothSec`, `reconcileSnapDistanceM`, `pingIntervalSec`, `pingExpireSec`, e interpolación remota (M7d): `interpolationDelaySec` (≥ `1 / snapshotHz`), `snapshotBufferSec` (> `2 * interpolationDelaySec`), `clockSyncWindowSec`, `teleportDistanceM` (> `reconcileSnapDistanceM`), `rateWindowSec` y `simStallDefaultMs` (≥ 0; reglas en `net-rules.js`, defaults en el esquema). |
 | `render.json` | Renderer, píxeles por metro, colores de beacon/fondo, devicePixelRatio máximo, instancias por lote, sprite de prueba, umbral del HUD, alfa de nodo agotado y escala vertical del dino sentado. |
 | `atlas.json` | Sprites en píxeles; para el atlas procedural: fondo, colores de prueba y gutter. |
 
@@ -155,10 +158,8 @@ hora (la fracción vive en el reloj, y `startTimeOfDay` no lo mueve).
 
 ## Pendiente
 
-- Remapeo de teclas: no configurable todavía (las teclas viven en `input.js`).
-- Interpolación de los otros jugadores: pendiente (M7d; hoy se dibujan del
-  último snapshot tal cual y se notan los saltos de `snapshotHz`).
-- Snapshot binario o por delta e interés espacial: pendientes (hoy los
-  snapshots son JSON completos para todos).
-- Validación de `Origin` y TLS (`wss://`): pendientes.
-- Combate y mapa (minimapa): pendientes.
+- Snapshot binario o por delta: pendiente (hoy los snapshots son JSON
+  completos).
+- Interés espacial: pendiente (hoy todos reciben a todos).
+- Validación de `Origin`: pendiente.
+- TLS (`wss://`): pendiente.

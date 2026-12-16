@@ -23,15 +23,22 @@ export function checkNetRules(configs, errors) {
     'maxInputsPerSec', 'maxMessageBytes', 'maxBufferedBytes', 'joinTimeoutSec',
     'rateViolationLimit', 'maxInputQueue', 'maxPendingInputs', 'reconcileSmoothSec',
     'reconcileSnapDistanceM', 'pingIntervalSec', 'pingExpireSec',
+    'interpolationDelaySec', 'snapshotBufferSec', 'clockSyncWindowSec',
+    'teleportDistanceM', 'rateWindowSec',
   ];
   for (const key of positiveKeys) {
     if (typeof net[key] === 'number' && !(net[key] > 0)) {
       errors.push({ file: NET_FILE, path: key, message: 'debe ser positivo' });
     }
   }
+  if (typeof net.simStallDefaultMs === 'number' && !(net.simStallDefaultMs >= 0)) {
+    errors.push({ file: NET_FILE, path: 'simStallDefaultMs', message: 'debe ser >= 0' });
+  }
   checkSnapshotHz(net, configs.sim, errors);
   checkMaxPlayers(net, errors);
   checkPendingInputs(net, errors);
+  checkInterpolation(net, errors);
+  checkTeleport(net, errors);
 }
 
 /**
@@ -45,6 +52,47 @@ function checkPendingInputs(net, errors) {
       file: NET_FILE,
       path: 'maxPendingInputs',
       message: `debe ser >= maxInputQueue (${net.maxInputQueue})`,
+    });
+  }
+}
+
+/**
+ * interpolationDelaySec >= 1 / snapshotHz (si no, siempre habría que
+ * extrapolar) y snapshotBufferSec > 2 * interpolationDelaySec.
+ * @param {any} net
+ * @param {RuleError[]} errors
+ */
+function checkInterpolation(net, errors) {
+  if (typeof net.interpolationDelaySec === 'number' && typeof net.snapshotHz === 'number'
+    && net.snapshotHz > 0 && net.interpolationDelaySec < 1 / net.snapshotHz) {
+    errors.push({
+      file: NET_FILE,
+      path: 'interpolationDelaySec',
+      message: `debe ser >= 1 / snapshotHz (1 / ${net.snapshotHz} = ${1 / net.snapshotHz})`,
+    });
+  }
+  if (typeof net.snapshotBufferSec === 'number' && typeof net.interpolationDelaySec === 'number'
+    && !(net.snapshotBufferSec > 2 * net.interpolationDelaySec)) {
+    errors.push({
+      file: NET_FILE,
+      path: 'snapshotBufferSec',
+      message: `debe ser > 2 * interpolationDelaySec (2 * ${net.interpolationDelaySec} = ${2 * net.interpolationDelaySec})`,
+    });
+  }
+}
+
+/**
+ * teleportDistanceM > reconcileSnapDistanceM.
+ * @param {any} net
+ * @param {RuleError[]} errors
+ */
+function checkTeleport(net, errors) {
+  if (typeof net.teleportDistanceM !== 'number' || typeof net.reconcileSnapDistanceM !== 'number') return;
+  if (!(net.teleportDistanceM > net.reconcileSnapDistanceM)) {
+    errors.push({
+      file: NET_FILE,
+      path: 'teleportDistanceM',
+      message: `debe ser > reconcileSnapDistanceM (${net.reconcileSnapDistanceM})`,
     });
   }
 }

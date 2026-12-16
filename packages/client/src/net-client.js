@@ -8,8 +8,10 @@
  * misma ventana (KB/s en el overlay) y anota los bytes del último snapshot.
  * Los pings sin respuesta más viejos que `pingExpireSec` se olvidan. La
  * pérdida de conexión AVISA (onNotice) y nunca lanza errores. Los ping
- * cuentan para el límite de mensajes del servidor. Sin relojes propios: usa
- * los del entorno del cliente (módulo de navegador).
+ * cuentan para el límite de mensajes del servidor. Los welcome y snapshot se
+ * ENCOLAN al entregarlos el Transport, sellados con el reloj inyectado `now`
+ * (la hora de llegada NO cambia aunque se consuman después), y se despachan
+ * por orden con `drainMessages()` (la vista lo llama cada frame).
  */
 
 import { parseMessage, utf8Bytes } from '../../net/src/protocol.js';
@@ -22,24 +24,28 @@ import { parseMessage, utf8Bytes } from '../../net/src/protocol.js';
  * @typedef {Object} NetClient
  * @property {(intent: Record<string, any>, seq: number) => void} sendInput
  * @property {() => { connection: string | null, rttMs: number | null, kbps: number | null, snapshotBytes: number | null }} getStats
- * @property {(cb: (m: Record<string, any>) => void) => void} onWelcome
- * @property {(cb: (m: Record<string, any>) => void) => void} onSnapshot
+ * @property {(cb: (m: Record<string, any>, arrivalTimeSec?: number) => void) => void} onWelcome
+ * @property {(cb: (m: Record<string, any>, arrivalTimeSec?: number) => void) => void} onSnapshot
  * @property {(cb: (text: string) => void) => void} onNotice
+ * @property {() => number} drainMessages Despacha los eventos encolados (por orden de llegada) y devuelve cuántos.
  * @property {() => void} close
  */
 
 /**
- * @param {{ transport: Transport, pingIntervalSec: number, pingExpireSec: number }} options
- *   Intervalo y expiración de ping salen de net.json (sin constantes acá).
+ * @param {{ transport: Transport, pingIntervalSec: number, pingExpireSec: number, now?: () => number }} options
+ *   Intervalo y expiración de ping salen de net.json (sin constantes acá);
+ *   `now` (segundos) es el reloj inyectado que sella cada llegada.
  * @returns {NetClient}
  */
-export function createNetClient({ transport, pingIntervalSec, pingExpireSec }) {
-  /** @type {Array<(m: Record<string, any>) => void>} */
+export function createNetClient({ transport, pingIntervalSec, pingExpireSec, now = () => performance.now() / 1000 }) {
+  /** @type {Array<(m: Record<string, any>, arrivalTimeSec?: number) => void>} */
   const welcomeHandlers = [];
-  /** @type {Array<(m: Record<string, any>) => void>} */
+  /** @type {Array<(m: Record<string, any>, arrivalTimeSec?: number) => void>} */
   const snapshotHandlers = [];
   /** @type {Array<(text: string) => void>} */
   const noticeHandlers = [];
+  /** Cola de eventos sellados en la ENTREGA del Transport (welcome y snapshot). */
+  const events = /** @type {Array<{ welcome: boolean, msg: Record<string, any>, arrivalTimeSec: number }>} */ ([]);
   /** @type {Map<number, number>} n del ping → instante enviado (ms). */
   const pendingPings = new Map();
   const state = {
@@ -64,10 +70,10 @@ export function createNetClient({ transport, pingIntervalSec, pingExpireSec }) {
     const msg = parsed.msg;
     if (msg.t === 'welcome') {
       state.connection = 'abierto';
-      for (const cb of welcomeHandlers) cb(msg);
+      events.push({ welcome: true, msg, arrivalTimeSec: now() });
     } else if (msg.t === 'snapshot') {
       state.snapshotBytes = text ? utf8Bytes(text) : 0;
-      for (const cb of snapshotHandlers) cb(msg);
+      events.push({ welcome: false, msg, arrivalTimeSec: now() });
     } else if (msg.t === 'pong') {
       const at = pendingPings.get(msg.n);
       if (at !== undefined) {
@@ -121,6 +127,14 @@ export function createNetClient({ transport, pingIntervalSec, pingExpireSec }) {
     },
     onNotice(cb) {
       noticeHandlers.push(cb);
+    },
+    drainMessages() {
+      const pending = events.splice(0);
+      for (const e of pending) {
+        const handlers = e.welcome ? welcomeHandlers : snapshotHandlers;
+        for (const cb of handlers) cb(e.msg, e.arrivalTimeSec);
+      }
+      return pending.length;
     },
     close() {
       state.closed = true;

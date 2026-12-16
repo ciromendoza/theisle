@@ -12,7 +12,8 @@ en `?server=ws://127.0.0.1:8081`, cada una ve al dino del otro moverse,
 crecer, sentarse y comer, con el día y la noche sincronizados. El servidor es
 la autoridad: los clientes envían intención y predicen el dino propio
 (reconciliación por acuse, una entrada por tick, error suavizado); los otros
-jugadores se dibujan del snapshot sin interpolación todavía. La red se puede
+jugadores se interpolan con un retraso deliberado (M7d) y se mueven con
+fluidez a frecuencia de pantalla. La red se puede
 simular en el URL (`?lag=&jitter=&loss=&stall=&unreliable=1`). Sin combate.
 
 ## Correr

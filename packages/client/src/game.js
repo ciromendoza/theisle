@@ -22,6 +22,9 @@ import { createHud } from './hud.js';
 /** Semilla fija del simulador de red (artefacto: determinismo de tests). */
 const SIM_SEED = 1;
 
+/** Reloj del cliente (s): sella llegadas de red y el tiempo de render. */
+const nowSec = () => performance.now() / 1000;
+
 /** @typedef {import('./config-runtime.js').ConfigRuntime} ConfigRuntime */
 /** @typedef {import('./game-view.js').GameView} GameView */
 /** @typedef {import('../../core/src/types.js').World} World */
@@ -105,7 +108,7 @@ function netClientOf(getGameConfigs, serverUrl, sim) {
       lossProb: sim.lossProb,
       stallSec: sim.stallSec,
       seed: SIM_SEED,
-      now: () => performance.now() / 1000,
+      now: nowSec,
       schedule: (fn, delaySec) => setTimeout(fn, delaySec * 1000),
     });
   }
@@ -114,6 +117,7 @@ function netClientOf(getGameConfigs, serverUrl, sim) {
     transport,
     pingIntervalSec: net.pingIntervalSec,
     pingExpireSec: net.pingExpireSec,
+    now: nowSec,
   });
 }
 
@@ -129,7 +133,7 @@ function netClientOf(getGameConfigs, serverUrl, sim) {
 export function setupGame(runtime, overlayRoot, atlas, serverUrl = '', sim = null) {
   const getGameConfigs = () => runtime.getConfigs();
   const view = serverUrl
-    ? createRemoteGameView({ getGameConfigs, net: netClientOf(getGameConfigs, serverUrl, sim) })
+    ? createRemoteGameView({ getGameConfigs, net: netClientOf(getGameConfigs, serverUrl, sim), now: nowSec })
     : createLocalGameView({ getGameConfigs, gameHost: createGameHost({ getGameConfigs }) });
   const input = createInput();
   /** @type {FrameStats} */

@@ -53,4 +53,8 @@ mensajes. Cierre limpio con SIGINT/SIGTERM.
 
 `test/server.test.js` e `test/server-robust.test.js` usan el paquete `ws` como
 cliente sobre `127.0.0.1` con puerto efímero y un reloj inyectado (requiere
-`npm ci` previo).
+`npm ci` previo). `test/remote-interpolation.test.js` (M7d) sube un servidor
+real sobre `127.0.0.1` con dos clientes y la simulación de red (150 ms +
+jitter + pausas, o unreliable con descartes y reordenamiento) y mide la vista
+interpolada de A observando a B a velocidad constante, todo con relojes
+virtuales bombeados por el loop del test (sin tiempo real).

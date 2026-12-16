@@ -162,8 +162,12 @@ acá solo hay mecanismo.
   `maxInputsPerSec`, `maxMessageBytes`, `maxBufferedBytes`,
   `joinTimeoutSec`, `rateViolationLimit`, `maxInputQueue`,
   `maxPendingInputs` (>= `maxInputQueue`), `reconcileSmoothSec`,
-  `reconcileSnapDistanceM`, `pingIntervalSec` y `pingExpireSec`. Cada error
-  trae `file`, `path` y `message`.
+  `reconcileSnapDistanceM`, `pingIntervalSec`, `pingExpireSec`,
+  `interpolationDelaySec` (>= `1 / snapshotHz`), `snapshotBufferSec` (> `2 *
+  interpolationDelaySec`), `clockSyncWindowSec`, `teleportDistanceM` (>
+  `reconcileSnapDistanceM`) y `rateWindowSec`, y `simStallDefaultMs` >= 0
+  (0 válido). Cada error trae `file`, `path` y `message`. Los campos ausentes
+  de `net.json` se saltean (los defaults viven en el esquema).
 - `createSpeciesRegistry()` → `{ idOf(name), nameOf(id) }`: ids estables por
   nombre; solo agrega, nunca reordena ni reutiliza.
 - `ensureDinoComponents(world)` / `componentsOf(world)` / `spawnDino(world,

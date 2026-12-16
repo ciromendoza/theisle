@@ -42,18 +42,17 @@ export function serverUrlFrom(search) {
   return value && /^wss?:\/\/\S+$/.test(value) ? value : '';
 }
 
-/** Stall por defecto del modo ordenado, en ms (marcador a calibrar). */
-const DEFAULT_STALL_MS = 200;
-
 /**
  * Parámetros del simulador de red desde el query string
  * (?lag=150&jitter=20&loss=0.05&stall=200&unreliable=1). Solo con ?server=;
  * sin lag, jitter ni loss no hay simulación (producción). Los valores no
- * numéricos o negativos cuentan como 0.
+ * numéricos o negativos cuentan como 0. El stall por defecto sale de
+ * net.json (simStallDefaultMs): sin constantes de red acá.
  * @param {string} search
+ * @param {{ simStallDefaultMs?: number }} netCfg
  * @returns {{ lagSec: number, jitterSec: number, lossProb: number, stallSec: number, unreliable: boolean }}
  */
-export function netSimFrom(search) {
+export function netSimFrom(search, netCfg) {
   const params = new URLSearchParams(search);
   /** @param {string} name */
   const num = (name) => {
@@ -62,11 +61,12 @@ export function netSimFrom(search) {
     return Number.isFinite(value) && value > 0 ? value : 0;
   };
   const stallMs = num('stall');
+  const defaultMs = typeof netCfg.simStallDefaultMs === 'number' ? netCfg.simStallDefaultMs : 0;
   return {
     lagSec: num('lag') / 1000,
     jitterSec: num('jitter') / 1000,
     lossProb: num('loss'),
-    stallSec: (stallMs > 0 ? stallMs : DEFAULT_STALL_MS) / 1000,
+    stallSec: (stallMs > 0 ? stallMs : defaultMs) / 1000,
     unreliable: params.get('unreliable') === '1',
   };
 }
@@ -94,7 +94,7 @@ export async function boot() {
   const atlas = createProceduralAtlas(runtime.get('atlas'));
   const search = typeof location !== 'undefined' ? location.search : '';
   const serverUrl = serverUrlFrom(search);
-  const sim = serverUrl ? netSimFrom(search) : null;
+  const sim = serverUrl ? netSimFrom(search, runtime.get('net')) : null;
   /** @type {Session} */
   const session = { canvas, bundle: createRendererBundle(runtime, atlas, canvas), atlas, game: setupGame(runtime, overlayRoot, atlas, serverUrl, sim) };
   assertRenderer(session.bundle.renderer);

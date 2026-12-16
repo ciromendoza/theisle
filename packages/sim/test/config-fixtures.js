@@ -100,6 +100,9 @@ export function validBodies() {
       maxInputQueue: 5, maxPendingInputs: 40,
       reconcileSmoothSec: 0.15, reconcileSnapDistanceM: 3,
       pingIntervalSec: 1, pingExpireSec: 5,
+      interpolationDelaySec: 0.15, snapshotBufferSec: 1.0,
+      clockSyncWindowSec: 5, teleportDistanceM: 8,
+      rateWindowSec: 1, simStallDefaultMs: 200,
     },
     foods: validFoodsBody(),
     world: validWorldBody(),
@@ -309,6 +312,9 @@ export function validGameConfigs() {
       maxInputQueue: 5, maxPendingInputs: 40,
       reconcileSmoothSec: 0.15, reconcileSnapDistanceM: 3,
       pingIntervalSec: 1, pingExpireSec: 5,
+      interpolationDelaySec: 0.15, snapshotBufferSec: 1.0,
+      clockSyncWindowSec: 5, teleportDistanceM: 8,
+      rateWindowSec: 1, simStallDefaultMs: 200,
     },
   });
 }

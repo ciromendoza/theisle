@@ -224,6 +224,11 @@ function validWithNet() {
     host: '127.0.0.1', port: 8081, snapshotHz: 10, maxPlayers: 16,
     maxInputsPerSec: 60, maxMessageBytes: 1024, maxBufferedBytes: 65536,
     joinTimeoutSec: 10, rateViolationLimit: 2,
+    pingIntervalSec: 1, pingExpireSec: 5,
+    maxInputQueue: 4, maxPendingInputs: 8,
+    reconcileSmoothSec: 0.08, reconcileSnapDistanceM: 3,
+    interpolationDelaySec: 0.15, snapshotBufferSec: 1.0, clockSyncWindowSec: 5,
+    teleportDistanceM: 8, rateWindowSec: 1, simStallDefaultMs: 200,
   };
   return cfg;
 }
@@ -266,4 +271,44 @@ test('rechaza los valores no positivos de net.json', () => {
     cfg2.net[key] = -1;
     assertReject(checkGameConfig(cfg2), 'net.json', key);
   }
+});
+
+test('rechaza interpolationDelaySec menor que 1 / snapshotHz', () => {
+  const c = validWithNet();
+  c.net.interpolationDelaySec = 0.05; // < 1/10
+  assertReject(checkGameConfig(c), 'net.json', 'interpolationDelaySec');
+});
+
+test('rechaza snapshotBufferSec que no supera 2 * interpolationDelaySec', () => {
+  const c = validWithNet();
+  c.net.interpolationDelaySec = 0.15;
+  c.net.snapshotBufferSec = 0.3; // igual a 2 × 0.15: no basta
+  assertReject(checkGameConfig(c), 'net.json', 'snapshotBufferSec');
+});
+
+test('rechaza teleportDistanceM que no supera reconcileSnapDistanceM', () => {
+  const c = validWithNet();
+  c.net.reconcileSnapDistanceM = 3;
+  c.net.teleportDistanceM = 3;
+  assertReject(checkGameConfig(c), 'net.json', 'teleportDistanceM');
+});
+
+test('rechaza los valores no positivos de los campos de interpolación y tasa', () => {
+  for (const key of ['interpolationDelaySec', 'snapshotBufferSec', 'clockSyncWindowSec', 'teleportDistanceM', 'rateWindowSec']) {
+    const cfg = validWithNet();
+    cfg.net[key] = 0;
+    assertReject(checkGameConfig(cfg), 'net.json', key);
+    const cfg2 = validWithNet();
+    cfg2.net[key] = -1;
+    assertReject(checkGameConfig(cfg2), 'net.json', key);
+  }
+});
+
+test('rechaza simStallDefaultMs negativo (0 es válido)', () => {
+  const c = validWithNet();
+  c.net.simStallDefaultMs = -1;
+  assertReject(checkGameConfig(c), 'net.json', 'simStallDefaultMs');
+  const ok = validWithNet();
+  ok.net.simStallDefaultMs = 0;
+  assert.strictEqual(checkGameConfig(ok).ok, true);
 });
