@@ -1,20 +1,77 @@
 {
-  "$schema": "./schema/world.schema.json",
-  "version": 1,
-  "spawn": { "posM": [0, 0] },
-  "interaction": {
-    "requireStill": true,
-    "drinkPerSec": 25
-  },
-  "waterPoints": [
-    { "id": "water_a", "posM": [2, 0], "interactRadiusM": 2.5, "color": "#38bdf8" },
-    { "id": "water_b", "posM": [-8, -5], "interactRadiusM": 2.5, "color": "#38bdf8" }
+ "$schema": "./schema/world.schema.json",
+ "version": 1,
+ "spawn": {
+  "posM": [
+   0,
+   0
   ],
-  "foodNodes": [
-    { "id": "fern_1", "food": "fern", "posM": [4, -6] },
-    { "id": "fern_2", "food": "fern", "posM": [7, 5] },
-    { "id": "fern_3", "food": "fern", "posM": [-3, -9] },
-    { "id": "carcass_1", "food": "carcass_test", "posM": [-5, 4] },
-    { "id": "carcass_2", "food": "carcass_test", "posM": [10, -2] }
-  ]
+  "facingDeg": 0
+ },
+ "interaction": {
+  "requireStill": true,
+  "drinkPerSec": 25
+ },
+ "waterPoints": [
+  {
+   "id": "water_a",
+   "posM": [
+    2,
+    0
+   ],
+   "interactRadiusM": 2.5,
+   "color": "#38bdf8"
+  },
+  {
+   "id": "water_b",
+   "posM": [
+    -8,
+    -5
+   ],
+   "interactRadiusM": 2.5,
+   "color": "#38bdf8"
+  }
+ ],
+ "foodNodes": [
+  {
+   "id": "fern_1",
+   "food": "fern",
+   "posM": [
+    4,
+    -6
+   ]
+  },
+  {
+   "id": "fern_2",
+   "food": "fern",
+   "posM": [
+    7,
+    5
+   ]
+  },
+  {
+   "id": "fern_3",
+   "food": "fern",
+   "posM": [
+    -3,
+    -9
+   ]
+  },
+  {
+   "id": "carcass_1",
+   "food": "carcass_test",
+   "posM": [
+    -5,
+    4
+   ]
+  },
+  {
+   "id": "carcass_2",
+   "food": "carcass_test",
+   "posM": [
+    10,
+    -2
+   ]
+  }
+ ]
 }

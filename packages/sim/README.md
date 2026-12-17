@@ -29,23 +29,39 @@ acá solo hay mecanismo.
   entidad liberada resetea TODOS sus componentes: nada de hambre, sed,
   sentado ni latch heredados), `removePlayer(id)`, `setInput(id, intent)`
   (entrada saneada para la red: ejes numéricos finitos en [-1, 1] con
-  longitud máxima 1 — cualquier otra cosa 0 — y `run`/`interact`/`sitToggle`
-  solo si son exactamente `true`; un id desconocido lanza error claro),
-  `advance(elapsedSec)`, `getWorld()` y `snapshot()`. Compartido por host (una
+  longitud máxima 1 — cualquier otra cosa 0 — y `run`/`interact`/`sitToggle`/
+  `bite` solo si son exactamente `true`; un id desconocido lanza error claro),
+  `advance(elapsedSec)`, `getWorld()`, `getTick()` y `snapshot()`. Compartido por host (una
   sola instancia): nodos de comida (`foodNodes`), reloj de día/noche
   (`dayClock`) y grilla de terreno (`getGrid`). El orden por tick es el del
-  juego y cada sistema itera las entidades vivas en orden ascendente de id:
+  juego (interacción → sentado → mordida → movimiento → metabolismo →
+  crecimiento → reloj) y cada sistema itera las entidades vivas en orden
+  ascendente de id:
   la disputa de un nodo se resuelve por id de ENTIDAD (no por orden de alta)
   y la comida del nodo baja una sola vez por unidad consumida. NO hay
   colisión dino contra dino. Sin DOM ni relojes (el tiempo entra por
   parámetro): un servidor Node lo ejecuta tal cual y el cliente de un
   jugador lo usa en proceso.
+- `createBiteSystem(getGameConfigs, getTick)` / `markBite` (bite.js) → la
+  mordida básica (M5b1): marca `intentBite` (evento consumido siempre),
+  compuertas (vivo, NO sentado, recarga en 0, stamina suficiente), un
+  objetivo vivo al alcance y dentro del cono (borde-a-borde ≤ `rangeM`,
+  cono ± `arcDeg/2`, bordes inclusivos; más cercano, empate por id de entidad
+  menor; el sentado SÍ es objetivo y se levanta al recibir daño), daño =
+  `biteDamage(growth)` × clamp(masaA/masaT, `massFactorMin`, `massFactorMax`)
+  sin bajar de 0 y `lastDamagedTick` = tick del paso (getTick inyectado =
+  `state.tick + 1`). Morder al aire gasta stamina y arma la recarga. Las
+  simultáneas A↔B se resuelven con los estados previos (dos pasadas,
+  determinista). Los archivos y valores viven en `data/combat.json` y
+  `biteDamage` de `species.json` (reglas en `combat-rules.js`).
 - `snapshotOf(world, aux)` / `applySnapshot(world, snap)` /
   `REPLICATED_COMPONENTS` → snapshots JSON-serializables: número de tick,
   `timeOfDay`, nodos de comida (restante y temporizador) y por jugador su id
   externo, especie y componentes replicados (la lista vive SOLO en
   `snapshot.js`: pos, growth, health, stamina, hunger, thirst, isDead,
-  isSitting, canRun). `applySnapshot` escribe sobre un mundo espejo mapeando
+  isSitting, canRun, y M5b1: facingX, facingY, biteCooldownRemaining,
+  lastDamagedTick — este último entero con centinela -1 = nunca dañado).
+  `applySnapshot` escribe sobre un mundo espejo mapeando
   por id EXTERNO (los ids de entidad del espejo pueden diferir): crea las
   entidades que falten, escribe los replicados y ELIMINA las de jugadores
   ausentes del snapshot. Los máximos NO se replican: los que usa el HUD

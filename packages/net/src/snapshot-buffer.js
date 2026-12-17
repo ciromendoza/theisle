@@ -6,7 +6,8 @@
  * reordenados sin efecto), poda los viejos y samplea un tiempo de render:
  * por jugador, la posición y el growth se INTERPOLAN linealmente entre los dos
  * snapshots que rodean ese tiempo, y el resto de los campos (especie, salud,
- * stamina, hambre, sed, isDead, isSitting, canRun) salen del snapshot más
+ * stamina, hambre, sed, isDead, isSitting, canRun, orientación,
+ * biteCooldownRemaining, lastDamagedTick) salen del snapshot más
  * reciente que no supere el tiempo de render (escalón). Casos de borde: (a) el
  * render supera al último snapshot → se mantiene la última posición (sin
  * extrapolar) y se cuenta como underrun; (b) el render es anterior al primer
@@ -33,6 +34,10 @@
  * @property {number} isDead
  * @property {number} isSitting
  * @property {number} canRun
+ * @property {number} facingX
+ * @property {number} facingY
+ * @property {number} biteCooldownRemaining
+ * @property {number} lastDamagedTick
  */
 
 /**
@@ -157,6 +162,8 @@ function sampledPlayer(from, to, tFrom, tTo, t, hold, teleportDistanceM) {
     growth: from.growth, health: from.health, stamina: from.stamina,
     hunger: from.hunger, thirst: from.thirst,
     isDead: from.isDead, isSitting: from.isSitting, canRun: from.canRun,
+    facingX: from.facingX, facingY: from.facingY,
+    biteCooldownRemaining: from.biteCooldownRemaining, lastDamagedTick: from.lastDamagedTick,
   };
   if (hold || to === null || !(tTo > tFrom)) return out;
   const u = Math.min(1, Math.max(0, (t - tFrom) / (tTo - tFrom)));

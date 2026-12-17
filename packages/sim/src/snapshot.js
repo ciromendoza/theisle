@@ -11,6 +11,11 @@
  * la especie); los máximos NO se replican: el HUD los deriva de la config y
  * la etapa, y un cliente necesita las mismas configs que el host. Sin
  * binario ni delta (posterior).
+ *
+ * CAMBIO DE FORMATO (M5b1): cada jugador del snapshot agrega `facingX`,
+ * `facingY` (orientación unitaria), `biteCooldownRemaining` (segundos) y
+ * `lastDamagedTick` (tick del último daño; -1 si nunca). Van como escalón:
+ * el cliente remoto los escribe tal cual desde el snapshot.
  */
 
 /** @typedef {import('./components.js').DinoComponents} DinoComponents */
@@ -20,11 +25,12 @@
 import { componentsOf } from './components.js';
 
 /** Componentes replicados: la lista vive SOLO en este módulo. */
-const F32_REPLICATED = ['growth', 'health', 'stamina', 'hunger', 'thirst'];
+const F32_REPLICATED = ['growth', 'health', 'stamina', 'hunger', 'thirst', 'facingX', 'facingY', 'biteCooldownRemaining'];
 const U8_REPLICATED = ['isDead', 'isSitting', 'canRun'];
+const I32_REPLICATED = ['lastDamagedTick'];
 
 /** Nombres de los componentes replicados (incluye el par pos x,y). */
-export const REPLICATED_COMPONENTS = ['pos', ...F32_REPLICATED, ...U8_REPLICATED];
+export const REPLICATED_COMPONENTS = ['pos', ...F32_REPLICATED, ...U8_REPLICATED, ...I32_REPLICATED];
 
 /**
  * @typedef {Object} PlayerSnapshot
@@ -39,6 +45,10 @@ export const REPLICATED_COMPONENTS = ['pos', ...F32_REPLICATED, ...U8_REPLICATED
  * @property {number} isDead
  * @property {number} isSitting
  * @property {number} canRun
+ * @property {number} facingX Orientación unitaria (M5b1; escalón).
+ * @property {number} facingY
+ * @property {number} biteCooldownRemaining Segundos de recarga de la mordida (M5b1).
+ * @property {number} lastDamagedTick Tick del último daño; -1 si nunca (M5b1).
  */
 
 /**
@@ -59,6 +69,7 @@ function replicaOf(c, id) {
   const out = { pos: [c.pos[id * 2], c.pos[id * 2 + 1]] };
   for (const key of F32_REPLICATED) out[key] = c[key][id];
   for (const key of U8_REPLICATED) out[key] = c[key][id];
+  for (const key of I32_REPLICATED) out[key] = c[key][id];
   return out;
 }
 
@@ -73,6 +84,7 @@ function writeReplica(c, id, rep) {
   c.pos[id * 2 + 1] = rep.pos[1];
   for (const key of F32_REPLICATED) c[key][id] = rep[key];
   for (const key of U8_REPLICATED) c[key][id] = rep[key];
+  for (const key of I32_REPLICATED) c[key][id] = rep[key];
 }
 
 /**
@@ -142,6 +154,7 @@ export function applySnapshot(world, snap) {
       c.intentInteract[entity] = 0;
       c.isInteracting[entity] = 0;
       c.intentSitToggle[entity] = 0;
+      c.intentBite[entity] = 0;
     }
     c.speciesName[entity] = p.species;
     writeReplica(c, entity, p);

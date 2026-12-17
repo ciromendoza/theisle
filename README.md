@@ -14,14 +14,17 @@ la autoridad: los clientes envían intención y predicen el dino propio
 (reconciliación por acuse, una entrada por tick, error suavizado); los otros
 jugadores se interpolan con un retraso deliberado (M7d) y se mueven con
 fluidez a frecuencia de pantalla. La red se puede
-simular en el URL (`?lag=&jitter=&loss=&stall=&unreliable=1`). Sin combate.
+simular en el URL (`?lag=&jitter=&loss=&stall=&unreliable=1`). Combate
+básico: Espacio muerde al dino vivo que esté al alcance y delante, con
+stamina y recarga (M5b1).
 
 ## Correr
 
 - `npm ci` → instala `ws` (una vez; `npm test` y `npm run server` lo
   requieren).
 - `npm run dev` → abrir http://127.0.0.1:8080 (WASD o flechas para moverse,
-  Shift para correr, E para beber/comer, C para sentarse y levantarse). No
+  Shift para correr, E para beber/comer, C para sentarse y levantarse,
+  Espacio para morder). No
   funciona abriendo `index.html` con `file://` (módulos ES + fetch) y está
   bien así. El audio arranca con el primer click.
 - `npm run server` → servidor WebSocket del host de juego en

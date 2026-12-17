@@ -36,6 +36,7 @@ export {
   parseHexColor,
 } from './daynight.js';
 export { createSitSystem, markSitToggle, consumeSitToggle } from './sit.js';
+export { createBiteSystem, markBite } from './bite.js';
 export {
   createSpeciesRegistry,
   ensureDinoComponents,

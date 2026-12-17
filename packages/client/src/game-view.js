@@ -47,7 +47,7 @@ export { createRemoteGameView };
 /**
  * @typedef {Object} GameView
  * @property {'local' | 'remote'} mode
- * @property {(intent: { x?: number, y?: number, run?: boolean, interact?: boolean, sitToggle?: boolean }) => void} pushInput
+ * @property {(intent: { x?: number, y?: number, run?: boolean, interact?: boolean, sitToggle?: boolean, bite?: boolean }) => void} pushInput
  * @property {(dtSec: number) => { alpha: number }} advanceFrame
  * @property {() => World} getWorld
  * @property {() => number | null} getLocalEntity
@@ -59,6 +59,9 @@ export { createRemoteGameView };
  * @property {() => import('../../sim/src/terrain-grid.js').TerrainGrid | null} getGrid
  * @property {() => NetStats} getNetStats
  * @property {() => void} spawn Reaparece al jugador (local); no-op en remoto.
+ * @property {() => { x: number, y: number }} getLocalFacing Orientación del dino local (última dirección NO nula del input; si no, la del mundo) — M2.
+ * @property {() => number} getRenderTick Tick de render para remotos (M4).
+ * @property {() => number} getSnapshotTick Tick del último snapshot/host (M4: destello del dino local).
  */
 
 /** Vista local: el host en proceso con un solo jugador. */
@@ -69,10 +72,16 @@ export { createRemoteGameView };
 export function createLocalGameView({ getGameConfigs, gameHost, localId = 'local' }) {
   gameHost.addPlayer(localId);
   const findMe = () => findEntity(gameHost.getWorld(), localId);
+  /** Última dirección NO nula del input local (M2). */
+  let facing = { x: 0, y: 0 };
   return {
     mode: 'local',
     pushInput(intent) {
       gameHost.setInput(localId, intent);
+      if (intent && (intent.x || intent.y)) {
+        const len = Math.hypot(intent.x ?? 0, intent.y ?? 0);
+        facing = { x: (intent.x ?? 0) / len, y: (intent.y ?? 0) / len };
+      }
     },
     advanceFrame(dtSec) {
       return gameHost.advance(dtSec);
@@ -99,5 +108,14 @@ export function createLocalGameView({ getGameConfigs, gameHost, localId = 'local
       gameHost.removePlayer(localId);
       gameHost.addPlayer(localId);
     },
+    getLocalFacing() {
+      if (facing.x !== 0 || facing.y !== 0) return facing;
+      const me = findMe();
+      if (me === null) return { x: 1, y: 0 };
+      const c = componentsOf(gameHost.getWorld());
+      return { x: c.facingX[me], y: c.facingY[me] };
+    },
+    getRenderTick: () => gameHost.getTick(),
+    getSnapshotTick: () => gameHost.getTick(),
   };
 }

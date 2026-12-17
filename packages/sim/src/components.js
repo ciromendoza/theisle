@@ -38,6 +38,11 @@ import { statsAt } from './curves.js';
  * @property {Uint8Array} isInteracting
  * @property {Uint8Array} intentSitToggle Marca del evento de alternar sentado (latch: se consume una vez por paso).
  * @property {Uint8Array} isSitting
+ * @property {Float32Array} facingX Orientación (vector unitario) hacia donde mira el dino.
+ * @property {Float32Array} facingY
+ * @property {Uint8Array} intentBite Marca del evento de mordida (latch: se consume una vez por paso).
+ * @property {Float32Array} biteCooldownRemaining Segundos restantes de recarga de la mordida.
+ * @property {Int32Array} lastDamagedTick Tick del último daño recibido; -1 (centinela) si nunca.
  * @property {string[]} speciesName
  * @property {string[]} playerKey Id externo del jugador (para snapshots); '' si no es jugador.
  * @property {Float32Array} maxHealth
@@ -97,6 +102,11 @@ export function ensureDinoComponents(world) {
   c.isInteracting = new Uint8Array(n);
   c.intentSitToggle = new Uint8Array(n);
   c.isSitting = new Uint8Array(n);
+  c.facingX = new Float32Array(n);
+  c.facingY = new Float32Array(n);
+  c.intentBite = new Uint8Array(n);
+  c.biteCooldownRemaining = new Float32Array(n);
+  c.lastDamagedTick = new Int32Array(n).fill(-1);
   c.speciesName = [];
   c.playerKey = [];
   c.maxHealth = new Float32Array(n);
@@ -135,6 +145,12 @@ export function spawnDino(world, id, options) {
   c.isInteracting[id] = 0;
   c.intentSitToggle[id] = 0;
   c.isSitting[id] = 0;
+  c.intentBite[id] = 0;
+  c.biteCooldownRemaining[id] = 0;
+  // Centinela: nunca destella (la comparación del destello es explícita).
+  c.lastDamagedTick[id] = -1;
+  c.facingX[id] = 1;
+  c.facingY[id] = 0;
   c.maxHealth[id] = s.health;
   c.health[id] = s.health;
   c.maxStamina[id] = s.stamina;

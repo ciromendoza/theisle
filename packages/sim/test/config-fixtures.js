@@ -61,6 +61,7 @@ export function validSpecies() {
       health: { min: 10, max: 20 }, stamina: { min: 10, max: 20 },
       speedWalk: { min: 1, max: 2 }, speedRun: { min: 2, max: 4 },
       mass: { min: 1, max: 2 }, sizeM: { min: 1, max: 2 },
+      biteDamage: { min: 3, max: 15 },
     },
     metabolism: {
       hungerCapacity: { min: 100, max: 200 }, thirstCapacity: { min: 100, max: 200 },
@@ -105,6 +106,7 @@ export function validBodies() {
       rateWindowSec: 1, simStallDefaultMs: 200,
     },
     foods: validFoodsBody(),
+    combat: validCombatBody(),
     world: validWorldBody(),
     terrain: validTerrainBody(),
     map: validMapBody(),
@@ -112,6 +114,16 @@ export function validBodies() {
     audio: { version: 1 },
     render: { version: 1 },
     atlas: { version: 1 },
+  };
+}
+
+/** Combat válido de prueba (marcadores de M5b1). */
+function validCombatBody() {
+  return {
+    version: 1,
+    bite: { rangeM: 1.0, arcDeg: 90, cooldownSec: 1.0, staminaCost: 15 },
+    massFactorMin: 0.5,
+    massFactorMax: 2,
   };
 }
 
@@ -136,7 +148,7 @@ function validFoodsBody() {
 function validWorldBody() {
   return {
     version: 1,
-    spawn: { posM: [0, 0] },
+    spawn: { posM: [0, 0], facingDeg: 0 },
     interaction: { requireStill: true, drinkPerSec: 25 },
     waterPoints: [{ id: 'water_a', posM: [2, 0], interactRadiusM: 2.5, color: '#38bdf8' }],
     foodNodes: [
@@ -215,6 +227,7 @@ function hostSpecies(diet, color) {
       health: { min: 10, max: 20 }, stamina: { min: 30, max: 30 },
       speedWalk: { min: 2, max: 2 }, speedRun: { min: 4, max: 4 },
       mass: { min: 1, max: 1 }, sizeM: { min: 2, max: 2 },
+      biteDamage: { min: 4, max: 12 },
     },
     metabolism: {
       hungerCapacity: { min: 100, max: 100 }, thirstCapacity: { min: 100, max: 100 },
@@ -244,7 +257,7 @@ function hostMetabolism() {
 /** Mundo de prueba del host: agua y nodos sobre un mapa caminable 6×6. */
 function hostWorld() {
   return {
-    spawn: { posM: [0, 0] },
+    spawn: { posM: [0, 0], facingDeg: 0 },
     interaction: { requireStill: true, drinkPerSec: 25 },
     waterPoints: [{ id: 'water_a', posM: [2, 0], interactRadiusM: 2.5, color: '#38bdf8' }],
     foodNodes: [
@@ -304,7 +317,18 @@ export function validGameConfigs() {
       ],
     },
     sim: { tickHz: 20, maxStepsPerFrame: 5 },
-    render: { sittingScale: 0.7 },
+    render: {
+      sittingScale: 0.7,
+      facingMarker: { color: '#0b0b0b', radiusFraction: 0.08, offsetFraction: 0.5 },
+      hitFlashSec: 0.25,
+      hitFlashColor: '#e5484d',
+      bitingHud: { readyText: 'mordida lista', cooldownPrefix: 'mordida' },
+    },
+    combat: {
+      bite: { rangeM: 1.0, arcDeg: 90, cooldownSec: 1.0, staminaCost: 15 },
+      massFactorMin: 0.5,
+      massFactorMax: 2,
+    },
     net: {
       host: '127.0.0.1', port: 8081, snapshotHz: 10, maxPlayers: 8,
       maxInputsPerSec: 60, maxMessageBytes: 1024, maxBufferedBytes: 65536,

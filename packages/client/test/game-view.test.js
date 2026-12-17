@@ -115,12 +115,18 @@ function sceneOver(view, getGameConfigs) {
       beaconRadiusM: 0.5,
       beaconColor: '#ffffff',
       sittingScale: 0.7,
+      facingMarker: { color: '#0b0b0b', radiusFraction: 0.08, offsetFraction: 0.5 },
+      hitFlashSec: 0.25,
+      hitFlashColor: '#e5484d',
       testSprite: { sprite: 'x', posM: [0, 0] },
     }),
     getAudioConfig: () => /** @type {any} */ ({ events: { beacon: { posM: [0, 0] } } }),
     getAtlas: () => /** @type {any} */ ({ sprites: {} }),
   });
 }
+
+/** Textos de bitingHud (data/render.json) para drawHud. */
+const BITING_HUD = { readyText: 'mordida lista', cooldownPrefix: 'mordida' };
 
 /** Estados visibles del DOM falso (texto + ancho de barras + hot). */
 function domStateOf(doc) {
@@ -184,8 +190,8 @@ test('la vista remota con un snapshot de mundo real es igual a la local (estado,
   // HUD idéntico con DOM falso (drawHud sobre hudStateOf de cada vista)
   const domLocal = fakeDoc();
   const domRemote = fakeDoc();
-  drawHud(createHud(/** @type {any} */ (domLocal)), hudStateOf(local, getGameConfigs), 0.3, 'E: comer');
-  drawHud(createHud(/** @type {any} */ (domRemote)), hudStateOf(remote, getGameConfigs), 0.3, 'E: comer');
+  drawHud(createHud(/** @type {any} */ (domLocal)), hudStateOf(local, getGameConfigs), 0.3, 'E: comer', BITING_HUD);
+  drawHud(createHud(/** @type {any} */ (domRemote)), hudStateOf(remote, getGameConfigs), 0.3, 'E: comer', BITING_HUD);
   assert.deepStrictEqual(domStateOf(domRemote), domStateOf(domLocal), 'HUD remoto == HUD local');
   assert.strictEqual(domRemote.els['hud-species'].textContent, 'carn');
 

@@ -24,10 +24,10 @@ test('JSON malformado, gigantes y binarios no tumban el servidor', async (t) => 
   a.ws.send(Buffer.from([1, 2, 3, 4]));
   a.ws.send(`{"t":"join","pad":"${'x'.repeat(5000)}"}`);
   await settle();
-  a.ws.send(JSON.stringify({ t: 'join' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   const wa = await a.next();
   assert.strictEqual(wa.t, 'welcome', 'el servidor sigue vivo y acepta joins');
-  b.ws.send(JSON.stringify({ t: 'join' }));
+  b.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   const wb = await b.next();
   assert.strictEqual(wb.t, 'welcome');
   await settle();
@@ -40,7 +40,7 @@ test('el exceso de msgs/seg se descarta y cierra tras rateViolationLimit ventana
   const h = await startServer({ maxInputsPerSec: 5, rateViolationLimit: 2 });
   t.after(() => h.server.close());
   const a = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   const wa = await a.next();
   for (let seq = 1; seq <= 8; seq += 1) a.ws.send(JSON.stringify(inputMsg(seq, 1, 0)));
   await settle();
@@ -63,7 +63,7 @@ test('los ping cuentan para el límite de mensajes por segundo', async (t) => {
   const h = await startServer({ maxInputsPerSec: 4, rateViolationLimit: 5 });
   t.after(() => h.server.close());
   const a = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   const wa = await a.next();
   a.ws.send(JSON.stringify(inputMsg(1, 1, 0)));
   a.ws.send(JSON.stringify(inputMsg(2, 1, 0)));
@@ -87,7 +87,7 @@ test('sin join a tiempo se cierra; con join, no', async (t) => {
   h.tick(10.5);
   await closed;
   const b = await connect(h.port);
-  b.ws.send(JSON.stringify({ t: 'join' }));
+  b.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   await b.next();
   h.tick(30);
   b.ws.send(JSON.stringify({ t: 'ping', n: 1 }));
@@ -98,7 +98,7 @@ test('un bloqueo de 10 s no dispara ráfaga: máx. maxStepsPerFrame pasos por it
   const h = await startServer();
   t.after(() => h.server.close());
   const a = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   await a.next();
   h.tick(0.1);
   const s0 = await a.until((m) => m.t === 'snapshot');
@@ -125,8 +125,8 @@ test('un cliente que no lee no bloquea a los demás y sus envíos se saltean', a
   for (let i = 3; i <= 64; i += 1) h.gameHost.addPlayer(`p${i}`);
   const a = await connect(h.port);
   const b = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join' }));
-  b.ws.send(JSON.stringify({ t: 'join' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
+  b.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   const wa = await a.next();
   await b.next();
   /** @type {any} */ (a.ws)._socket.pause();

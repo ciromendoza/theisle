@@ -3,18 +3,19 @@
  * Host de juego headless: N jugadores, tiempo SIEMPRE por parámetro y un
  * solo estado compartido por host (nodos de comida, reloj de día/noche y
  * grilla de terreno). Ejecuta el orden de tick del juego (interacción →
- * sentado → movimiento → metabolismo → crecimiento → reloj) con el loop de
- * paso fijo existente. Sin DOM, sin relojes y sin red: un servidor Node lo
- * ejecuta tal cual y el cliente de un jugador lo usa en proceso. No hay
- * colisión dino contra dino. La resolución de nodos en disputa es por id de
- * ENTIDAD (no por orden de alta): cada sistema itera las entidades vivas en
- * orden ascendente de id.
+ * sentado → mordida → movimiento → metabolismo → crecimiento → reloj) con el
+ * loop de paso fijo existente. Sin DOM, sin relojes y sin red: un servidor
+ * Node lo ejecuta tal cual y el cliente de un jugador lo usa en proceso. No
+ * hay colisión dino contra dino. La resolución de nodos en disputa es por id
+ * de ENTIDAD (no por orden de alta): cada sistema itera las entidades vivas
+ * en orden ascendente de id.
  */
 
 import { createWorld } from '../../core/src/index.js';
 import { createFixedStepLoop } from './fixed-step-loop.js';
 import { createInteractSystem } from './interact.js';
 import { createSitSystem, markSitToggle } from './sit.js';
+import { createBiteSystem, markBite } from './bite.js';
 import { createMovementSystem } from './movement.js';
 import { createMetabolismSystem } from './metabolism.js';
 import { createGrowthSystem } from './growth.js';
@@ -34,6 +35,7 @@ import { snapshotOf } from './snapshot.js';
  * @property {boolean} [run]
  * @property {boolean} [interact]
  * @property {boolean} [sitToggle] Evento: alterna el sentado una vez.
+ * @property {boolean} [bite] Evento: muerde una vez (solo cuenta `true`).
  */
 
 /**
@@ -45,6 +47,7 @@ import { snapshotOf } from './snapshot.js';
  * @property {(id: string, intent: PlayerInput) => void} setInput
  * @property {(elapsedSec: number) => { steps: number, alpha: number }} advance
  * @property {() => import('../../core/src/types.js').World} getWorld
+ * @property {() => number} getTick Tick actual del host (M5b1: ticks del destello).
  * @property {() => GameSnapshot} snapshot
  * @property {import('./food-nodes.js').FoodNodes} foodNodes Estado compartido.
  * @property {{ timeOfDay: number, tick: (dt: number) => void }} dayClock Estado compartido.
@@ -68,7 +71,7 @@ function sanitizeAxis(value) {
  * Intención saneada para la simulación: ejes en [-1, 1] con longitud máxima
  * 1 y flags solo si son exactamente true (más adelante llegará de la red).
  * @param {PlayerInput} raw
- * @returns {{ x: number, y: number, run: boolean, interact: boolean, sitToggle: boolean }}
+ * @returns {{ x: number, y: number, run: boolean, interact: boolean, sitToggle: boolean, bite: boolean }}
  */
 export function sanitizeIntent(raw) {
   const x = sanitizeAxis(raw ? raw.x : 0);
@@ -81,6 +84,7 @@ export function sanitizeIntent(raw) {
     run: raw ? raw.run === true : false,
     interact: raw ? raw.interact === true : false,
     sitToggle: raw ? raw.sitToggle === true : false,
+    bite: raw ? raw.bite === true : false,
   };
 }
 
@@ -88,19 +92,24 @@ export function sanitizeIntent(raw) {
  * Sistemas de sim y su orden por tick, como un paso `(dt)` que cierra sobre
  * el mundo (el loop de paso fijo llama `step(dt)`). `beforeStep` corre ANTES
  * del paso (la cola de entradas del servidor entrega una entrada por paso).
+ * Orden: interacción → sentado → mordida → movimiento → metabolismo →
+ * crecimiento → reloj. `state.tick` se incrementa al CERRAR el paso, así que
+ * el tick del paso en curso (que registra el daño de la mordida) es
+ * `state.tick + 1` — el mismo número que reportará el snapshot de ese paso.
  * @param {import('../../core/src/types.js').World} world
  * @param {() => GameConfigs} getGameConfigs
  * @param {import('./food-nodes.js').FoodNodes} foodNodes
  * @param {() => import('./terrain-grid.js').TerrainGrid | null} getGrid
  * @param {{ timeOfDay: number, tick: (dt: number) => void }} dayClock
- * @param {() => void} onTick Contador de tick del host.
+ * @param {{ tick: number }} state Contador de tick del host.
  * @param {{ beforeStep: ((dt: number) => void) | null }} hooks Gancho mutable
  *   previo a cada paso fijo (la cola de entradas del servidor).
  * @returns {(dt: number) => void}
  */
-function createTickStep(world, getGameConfigs, foodNodes, getGrid, dayClock, onTick, hooks) {
+function createTickStep(world, getGameConfigs, foodNodes, getGrid, dayClock, state, hooks) {
   const interact = createInteractSystem(getGameConfigs, foodNodes);
   const sit = createSitSystem(getGameConfigs);
+  const bite = createBiteSystem(getGameConfigs, () => state.tick + 1);
   const movement = createMovementSystem(getGameConfigs, getGrid);
   const metabolism = createMetabolismSystem(getGameConfigs);
   const growth = createGrowthSystem(getGameConfigs);
@@ -108,11 +117,12 @@ function createTickStep(world, getGameConfigs, foodNodes, getGrid, dayClock, onT
     if (hooks.beforeStep) hooks.beforeStep(dt);
     interact(world, dt);
     sit(world, dt);
+    bite(world, dt);
     movement(world, dt);
     metabolism(world, dt);
     growth(world, dt);
     dayClock.tick(dt);
-    onTick();
+    state.tick += 1;
   };
 }
 
@@ -143,7 +153,12 @@ function spawnPlayer(world, registry, getGameConfigs, entity, id, speciesName) {
   world.components.pos[i + 1] = yM;
   world.components.posPrev[i] = xM;
   world.components.posPrev[i + 1] = yM;
-  componentsOf(world).playerKey[entity] = id;
+  const facingDeg = cfgs.world.spawn.facingDeg;
+  const facingRad = facingDeg * Math.PI / 180;
+  const c = componentsOf(world);
+  c.facingX[entity] = Math.cos(facingRad);
+  c.facingY[entity] = Math.sin(facingRad);
+  c.playerKey[entity] = id;
 }
 
 /**
@@ -184,6 +199,7 @@ function hostApiOf(ctx) {
     dayClock: ctx.dayClock,
     getGrid: ctx.getGrid,
     getWorld: () => world,
+    getTick: () => state.tick,
     addPlayer(id, options = {}) {
       if (players.has(id)) throw new Error(`addPlayer: jugador ya registrado "${id}"`);
       const entity = world.createEntity();
@@ -207,6 +223,7 @@ function hostApiOf(ctx) {
       c.intentRun[entity] = s.run ? 1 : 0;
       c.intentInteract[entity] = s.interact ? 1 : 0;
       if (s.sitToggle) markSitToggle(c, entity);
+      if (s.bite) markBite(c, entity);
     },
     advance: (elapsedSec) => ctx.loop.advance(elapsedSec),
     setBeforeStep(fn) {
@@ -238,9 +255,7 @@ export function createGameHost({ getGameConfigs, capacity, beforeStep }) {
   const players = new Map();
   const state = { tick: 0 };
   const hooks = { beforeStep: beforeStep ?? null };
-  const step = createTickStep(world, getGameConfigs, foodNodes, getGrid, dayClock, () => {
-    state.tick += 1;
-  }, hooks);
+  const step = createTickStep(world, getGameConfigs, foodNodes, getGrid, dayClock, state, hooks);
   const loop = createFixedStepLoop({ step, simConfig: () => getGameConfigs().sim });
   return hostApiOf({
     world, players, registry, getGameConfigs, foodNodes, dayClock, getGrid, loop, state, hooks,

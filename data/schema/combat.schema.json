@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "combat.json — mordida",
+  "description": "Combate básico (M5b1): mordida resuelta en la simulación. Los números son marcadores a calibrar.",
+  "type": "object",
+  "required": ["version", "bite", "massFactorMin", "massFactorMax"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Versión del formato de este archivo."
+    },
+    "bite": {
+      "type": "object",
+      "required": ["rangeM", "arcDeg", "cooldownSec", "staminaCost"],
+      "additionalProperties": false,
+      "description": "Mordida: alcance medido ENTRE LOS BORDES de los círculos de los dinos, cono de ángulo total arcDeg y costos.",
+      "properties": {
+        "rangeM": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 1.0,
+          "description": "Alcance en metros, de borde a borde entre los círculos de los dinos."
+        },
+        "arcDeg": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 360,
+          "default": 90,
+          "description": "Ángulo total del cono de mordida, en grados (0 excluido, 360 incluido)."
+        },
+        "cooldownSec": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 1.0,
+          "description": "Segundos entre mordidas."
+        },
+        "staminaCost": {
+          "type": "number",
+          "minimum": 0,
+          "default": 15,
+          "description": "Stamina que cuesta morder (puede ser 0)."
+        }
+      }
+    },
+    "massFactorMin": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 0.5,
+      "description": "Piso del factor de masa del daño (clamp de masaAtacante / masaObjetivo)."
+    },
+    "massFactorMax": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 2,
+      "description": "Techo del factor de masa del daño (debe ser >= massFactorMin)."
+    }
+  }
+}

@@ -17,13 +17,13 @@ import { checkGameConfig } from './config-rules.js';
 /** Archivos de data/ que administra la carga, en orden (net va después de sim: sus reglas leen tickHz). */
 export const CONFIG_FILES = [
   'sim', 'entity', 'species', 'curves', 'metabolism', 'foods', 'world',
-  'terrain', 'map', 'daynight', 'audio', 'render', 'atlas', 'net',
+  'terrain', 'map', 'daynight', 'audio', 'render', 'atlas', 'net', 'combat',
 ];
 
 /** Archivos cuyo contenido alimenta las reglas semánticas del juego. */
 export const GAME_CONFIG_FILES = [
   'entity', 'species', 'curves', 'metabolism', 'foods', 'world', 'terrain',
-  'map', 'daynight', 'sim', 'render', 'net',
+  'map', 'daynight', 'sim', 'render', 'net', 'combat',
 ];
 
 /**
@@ -49,6 +49,7 @@ export function gameConfigsFrom(rawOf) {
     sim: rawOf('sim'),
     render: rawOf('render'),
     net: rawOf('net'),
+    combat: rawOf('combat'),
   };
 }
 

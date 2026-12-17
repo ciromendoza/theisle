@@ -53,7 +53,7 @@
           },
           "stats": {
             "type": "object",
-            "required": ["health", "stamina", "speedWalk", "speedRun", "mass", "sizeM"],
+            "required": ["health", "stamina", "speedWalk", "speedRun", "mass", "sizeM", "biteDamage"],
             "additionalProperties": false,
             "description": "Cada stat se interpola min..max según el growth, con la curva nombrada (default: linear).",
             "properties": {
@@ -111,6 +111,17 @@
                 "type": "object",
                 "required": ["min", "max"],
                 "additionalProperties": false,
+                "properties": {
+                  "min": { "type": "number", "minimum": 0 },
+                  "max": { "type": "number", "minimum": 0 },
+                  "curve": { "type": "string", "default": "linear" }
+                }
+              },
+              "biteDamage": {
+                "type": "object",
+                "required": ["min", "max"],
+                "additionalProperties": false,
+                "description": "Daño de la mordida según el crecimiento (M5b1).",
                 "properties": {
                   "min": { "type": "number", "minimum": 0 },
                   "max": { "type": "number", "minimum": 0 },

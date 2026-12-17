@@ -14,7 +14,7 @@
  * por orden con `drainMessages()` (la vista lo llama cada frame).
  */
 
-import { parseMessage, utf8Bytes } from '../../net/src/protocol.js';
+import { parseMessage, utf8Bytes, PROTOCOL_VERSION } from '../../net/src/protocol.js';
 
 /**
  * @typedef {import('../../net/src/transport.js').Transport} Transport
@@ -82,6 +82,13 @@ export function createNetClient({ transport, pingIntervalSec, pingExpireSec, now
       }
     } else if (msg.t === 'error') {
       notify(`error del servidor: ${msg.reason}`);
+      if (msg.reason === 'protocolVersion') {
+        // Rechazo de versión: terminal. Se avisa el motivo y NO se reintenta
+        // (no hay reconexión en esta versión; se corta el ping y se cierra).
+        state.closed = true;
+        state.connection = 'cerrado';
+        clearInterval(timer);
+      }
     }
   });
   if (transport.onClose) {
@@ -107,7 +114,7 @@ export function createNetClient({ transport, pingIntervalSec, pingExpireSec, now
     transport.send(JSON.stringify({ t: 'ping', n: state.pingSeq }));
   }, pingIntervalSec * 1000);
 
-  transport.send(JSON.stringify({ t: 'join' }));
+  transport.send(JSON.stringify({ t: 'join', protocolVersion: PROTOCOL_VERSION }));
 
   return {
     sendInput(intent, seq) {

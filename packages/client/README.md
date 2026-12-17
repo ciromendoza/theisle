@@ -17,8 +17,9 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   desactiva en silencio.
 - `input.js` → teclado (WASD y flechas) a intención normalizada + `run`
   (Shift) para correr + `interact` (E) para beber/comer + `sitToggle` (C)
-  para alternar el sentado (evento por pulsación, sin repetir con la tecla
-  mantenida).
+  para alternar el sentado + `bite` (Espacio, evento por pulsación sin
+  repetir con la tecla mantenida, con `preventDefault` para no scrollear).
+  La mordida NO se predice: el servidor la resuelve.
 - `renderer.js` → interfaz `Renderer`: `{ begin(camera), drawRects(batch),
   drawCircles(batch), drawSprites(batch), end(), getViewport(), getStats() }`
   + tipos (`SpriteItem`, `RenderStats`, `RenderSettings`, `Atlas`) y
@@ -45,11 +46,21 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   todo (un solo rect extra por frame; el HUD en DOM no se tiñe). La cámara
   sigue al jugador interpolado y devuelve su posición para el oyente y las
   celdas dibujadas (al overlay). `visibleCellRange(grid, camera, viewport)` es
-  el culling puro.
+  el culling puro. M5b1: cada dino lleva la marca de orientación
+  (`facingMarker` de `render.json`, sobre el borde hacia donde mira) y
+  destella con `hitFlashColor` durante `hitFlashSec` al recibir daño
+  (condición M1 con el centinela `lastDamagedTick` y ticks M4: los remotos
+  miran el render del buffer de interpolación, el dino local el tick del
+  último snapshot). **La marca del dino LOCAL es visual**: sigue la última
+  dirección NO nula del input del jugador (M2) y puede diferir de la
+  orientación real que el servidor usa para resolver el cono del ataque; los
+  remotos toman la orientación del snapshot (escalón, sin interpolar).
 - `hud.js` → HUD del dino: barras de salud, stamina, hambre y sed (tinte
   cálido por debajo de `hud.lowRatio` de `render.json`, leído en cada frame y
   por lo tanto caliente), % de growth, etapa, la especie del jugador
-  (`#hud-species`, desde `entity.json` y `species.json`), la hora del mundo
+  (`#hud-species`, desde `entity.json` y `species.json`), la línea de mordida
+  (`#hud-bite`: `bitingHud` de `render.json` — lista o recarga con el tiempo
+  restante), la hora del mundo
   con la fase del día ("HH:MM · fase" en `#hud-clock`), la pista de
   interacción ("E: beber" / "E: comer" según el objetivo en rango, oculta con
   el dino muerto), el aviso MUERTO y el aviso SENTADO (`#hud-status`, con
@@ -97,7 +108,9 @@ Va sobre `sim` y `core`; no define reglas de juego (todo vive en `data/`).
   ningún reinicio por heurística.
 - `net-client.js` → cliente de red sobre un `Transport` (net/transport.js:
   WebSocket NATIVO del navegador, opcionalmente decorado por el simulador):
-  envía el `join`, valida cada mensaje con `packages/net`, manda un ping cada
+  envía el `join` (con `protocolVersion`; si el servidor lo rechaza con
+  `{"t":"error","reason":"protocolVersion"}` el cliente muestra el motivo en
+  el overlay y NO reintenta), valida cada mensaje con `packages/net`, manda un ping cada
   `pingIntervalSec` (net.json; el RTT sale del pong), acumula los KB/s de esa
   misma ventana y anota los bytes del último snapshot (`pingExpireSec` olvida
   los pings huérfanos). Cada snapshot y welcome se ENCOLA sellado con la hora

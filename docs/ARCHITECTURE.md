@@ -11,9 +11,10 @@ Estado actual del repositorio. Lo que todavía no existe se marca **pendiente**.
   fijo, curvas y stats por growth, grilla de terreno con colisión por ejes y
   velocidad por celda (`terrain-grid.js`, `movement.js`), reloj de día/noche
   y muestreo de la luz (`daynight.js`), nodos de comida,
-  interacción (beber/comer), metabolismo, crecimiento y reglas semánticas
+  interacción (beber/comer), metabolismo, crecimiento, mordida básica
+  (`bite.js`, M5b1) y reglas semánticas
   (`config-rules.js`, `map-rules.js`, `daynight-rules.js`, `sit-rules.js`,
-  `net-rules.js`).
+  `combat-rules.js`, `net-rules.js`).
   Además: `game-host.js` (host de juego con N jugadores: alta/baja,
   `setInput` saneado, `advance(elapsedSec)`, estado compartido de nodos,
   reloj y grilla; capacidad por defecto `net.maxPlayers`; sin colisión dino
@@ -21,11 +22,14 @@ Estado actual del repositorio. Lo que todavía no existe se marca **pendiente**.
   `applySnapshot` sobre un mundo espejo), `config-hash.js` (hash de config
   FNV-1a sobre JSON canónico, para el `welcome`) y `config-load.js` (carga de
   `data/` con lectura inyectada). Depende solo de `core`.
-- `packages/net` — protocolo v0 de mensajes JSON cliente↔servidor
+- `packages/net` — protocolo de mensajes JSON cliente↔servidor
   (`protocol.js`): `join`, `input`, `ping` / `welcome`, `snapshot` (el
   snapshot del host sin tocar + `lastSeqs`, el acuse de la última seq
-  procesada por jugador), `pong`, `error`. Módulo puro (sin DOM ni sockets):
-  parsea, valida tipos y tamaño máximo y NUNCA lanza por datos malos.
+  procesada por jugador), `pong`, `error`. `PROTOCOL_VERSION` (entero) viaja
+  en `join` y `welcome`; el servidor rechaza la versión distinta o ausente
+  con `{"t":"error","reason":"protocolVersion"}` y cierre (M5b1). Módulo puro
+  (sin DOM ni sockets): parsea, valida tipos y tamaño máximo y NUNCA lanza
+  por datos malos.
 - `packages/server` — servidor WebSocket en Node (paquete `ws`, con
   `perMessageDeflate: false`) que ejecuta el host de juego: `server.js`
   (bucle `tick()` a `tickHz` con reloj inyectable, difusión de snapshots a
@@ -77,23 +81,25 @@ semánticas (ver «Validación»).
 | Archivo | Qué gobierna |
 |---|---|
 | `entity.json` | Especie del jugador y growth inicial. |
-| `species.json` | Fichas por especie: dieta, etapas, maduración, stats por growth, tasas de metabolismo, color. La especie del jugador se elige en `entity.json`. |
+| `species.json` | Fichas por especie: dieta, etapas, maduración, stats por growth (incluye `biteDamage` M5b1), tasas de metabolismo, color. La especie del jugador se elige en `entity.json`. |
 | `curves.json` | Tablas de curvas nombradas para los stats. |
 | `metabolism.json` | Multiplicadores por actividad (`rest`, `walk`, `run`, `sit`), daño por hambre/sed, stamina y sentado (`sitting`: cura por segundo, regen de stamina y si requiere alimentarse). |
 | `foods.json` | Tipos de comida: dietas, unidades, hambre por unidad, consumo, reaparición, radio y color. |
-| `world.json` | Posición de aparición (`spawn`), interacción (beber, quieto o no), puntos de agua y nodos de comida. |
+| `world.json` | Posición y orientación de aparición (`spawn`: `posM`, `facingDeg`), interacción (beber, quieto o no), puntos de agua y nodos de comida. |
 | `terrain.json` | Tipos de terreno por carácter: nombre, color, si es caminable y multiplicador de velocidad. |
 | `map.json` | Mapa de celdas: `cellSizeM`, `originM` (esquina superior izquierda) y filas de caracteres (rectangulares). |
 | `daynight.json` | Reloj de día/noche: `dayLengthSec`, `startTimeOfDay`, `hourAtZero` y keyframes de tinte `{t, name, color, alpha}`. |
 | `audio.json` | Voces, listener, eventos (fuentes), curva y parámetros de atenuación/paneo. |
 | `sim.json` | Frecuencia de tick y pasos máximos por frame. |
+| `combat.json` | Mordida básica (M5b1): alcance borde-a-borde (`rangeM`), cono total (`arcDeg`), recarga (`cooldownSec`), costo de stamina y límites del factor de masa (`massFactorMin`/`Max`). |
 | `net.json` | Red y servidor: host, puerto, `snapshotHz` (≤ `tickHz`), `maxPlayers` (1..64), `maxInputsPerSec`, `maxMessageBytes`, `maxBufferedBytes`, `joinTimeoutSec`, `rateViolationLimit`, `maxInputQueue`, `maxPendingInputs` (≥ `maxInputQueue`), `reconcileSmoothSec`, `reconcileSnapDistanceM`, `pingIntervalSec`, `pingExpireSec`, e interpolación remota (M7d): `interpolationDelaySec` (≥ `1 / snapshotHz`), `snapshotBufferSec` (> `2 * interpolationDelaySec`), `clockSyncWindowSec`, `teleportDistanceM` (> `reconcileSnapDistanceM`), `rateWindowSec` y `simStallDefaultMs` (≥ 0; reglas en `net-rules.js`, defaults en el esquema). |
-| `render.json` | Renderer, píxeles por metro, colores de beacon/fondo, devicePixelRatio máximo, instancias por lote, sprite de prueba, umbral del HUD, alfa de nodo agotado y escala vertical del dino sentado. |
+| `render.json` | Renderer, píxeles por metro, colores de beacon/fondo, devicePixelRatio máximo, instancias por lote, sprite de prueba, umbral del HUD, alfa de nodo agotado, escala vertical del dino sentado y combate visual (M5b1): marca de orientación (`facingMarker`), destello de daño (`hitFlashSec`, `hitFlashColor`) y textos de la línea de mordida (`bitingHud`). |
 | `atlas.json` | Sprites en píxeles; para el atlas procedural: fondo, colores de prueba y gutter. |
 
 ## Orden por tick
 
-`interacción → sentado → movimiento → metabolismo → crecimiento`, un tick de
+`interacción → sentado → mordida → movimiento → metabolismo → crecimiento`,
+un tick de
 `sim.json` por paso del loop fijo (`game-host.js` define el orden para N
 jugadores; `game.js` lo usa con un jugador local; `sim` expone
 los sistemas). El sentado (tecla C) se alterna una vez por pulsación (una
@@ -149,7 +155,7 @@ hora (la fracción vive en el reloj, y `startTimeOfDay` no lo mueve).
 ## Correr y testear
 
 - `npm ci` (una vez) y después `npm run dev` → http://127.0.0.1:8080
-  (WASD/flechas, Shift corre, E bebe/come, C se sienta) y `npm run server` →
+  (WASD/flechas, Shift corre, E bebe/come, C se sienta, Espacio muerde) y `npm run server` →
   `ws://127.0.0.1:8081`. Con ambos, dos pestañas en
   http://127.0.0.1:8080/?server=ws://127.0.0.1:8081 se ven mutuamente.
   `npm test` → `node:test` (requiere `npm ci`).
@@ -158,6 +164,10 @@ hora (la fracción vive en el reloj, y `startTimeOfDay` no lo mueve).
 
 ## Pendiente
 
+- Sangrado y fractura (M5b2): pendiente.
+- Cadáveres (M5c): pendiente.
+- Sonidos: pendiente.
+- Compensación de lag: pendiente.
 - Snapshot binario o por delta: pendiente (hoy los snapshots son JSON
   completos).
 - Interés espacial: pendiente (hoy todos reciben a todos).

@@ -25,7 +25,7 @@ const A = /** @type {SpeciesConfig} */ ({
   stats: {
     health: { min: 10, max: 20 }, stamina: { min: 10, max: 20 },
     speedWalk: { min: 1, max: 2 }, speedRun: { min: 2, max: 4 },
-    mass: { min: 1, max: 2 }, sizeM: { min: 1, max: 2 },
+    mass: { min: 1, max: 2 }, sizeM: { min: 1, max: 2 }, biteDamage: { min: 2, max: 8 },
   },
   metabolism: {
     hungerCapacity: { min: 100, max: 200 }, thirstCapacity: { min: 100, max: 200 },
@@ -40,7 +40,7 @@ const B = /** @type {SpeciesConfig} */ ({
   stats: {
     health: { min: 30, max: 60 }, stamina: { min: 5, max: 10 },
     speedWalk: { min: 0.5, max: 1 }, speedRun: { min: 1, max: 1.5 },
-    mass: { min: 2, max: 4 }, sizeM: { min: 1.5, max: 3 },
+    mass: { min: 2, max: 4 }, sizeM: { min: 1.5, max: 3 }, biteDamage: { min: 2, max: 8 },
   },
   metabolism: {
     hungerCapacity: { min: 200, max: 400 }, thirstCapacity: { min: 200, max: 400 },

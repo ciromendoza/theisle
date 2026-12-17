@@ -24,7 +24,7 @@ function validSpecies() {
     stats: {
       health: { min: 10, max: 20, curve: 's' }, stamina: { min: 10, max: 20 },
       speedWalk: { min: 1, max: 2 }, speedRun: { min: 2, max: 4 },
-      mass: { min: 1, max: 2 }, sizeM: { min: 1, max: 2 },
+      mass: { min: 1, max: 2 }, sizeM: { min: 1, max: 2 }, biteDamage: { min: 2, max: 8 },
     },
     metabolism: {
       hungerCapacity: { min: 100, max: 200 }, thirstCapacity: { min: 100, max: 200 },
@@ -311,4 +311,55 @@ test('rechaza simStallDefaultMs negativo (0 es válido)', () => {
   const ok = validWithNet();
   ok.net.simStallDefaultMs = 0;
   assert.strictEqual(checkGameConfig(ok).ok, true);
+});
+
+/**
+ * Config con el bloque de combate y render de M5b1 completa.
+ * @returns {GameConfigs}
+ */
+function validCombat() {
+  const c = valid();
+  c.combat = {
+    bite: { rangeM: 1, arcDeg: 90, cooldownSec: 1, staminaCost: 15 },
+    massFactorMin: 0.5, massFactorMax: 2,
+  };
+  c.render = {
+    sittingScale: 0.7,
+    facingMarker: { color: '#0b0b0b', radiusFraction: 0.08, offsetFraction: 0.5 },
+    hitFlashSec: 0.25, hitFlashColor: '#e5484d',
+  };
+  return /** @type {any} */ (c);
+}
+
+test('combate (M5b1): cada regla nueva rechaza con archivo y ruta', () => {
+  const cases = [
+    ['combat', (/** @type {any} */ c) => { c.combat.bite.rangeM = 0; }, 'bite.rangeM'],
+    ['combat', (/** @type {any} */ c) => { c.combat.bite.arcDeg = 0; }, 'bite.arcDeg'],
+    ['combat', (/** @type {any} */ c) => { c.combat.bite.arcDeg = 361; }, 'bite.arcDeg'],
+    ['combat', (/** @type {any} */ c) => { c.combat.bite.cooldownSec = -1; }, 'bite.cooldownSec'],
+    ['combat', (/** @type {any} */ c) => { c.combat.bite.staminaCost = -1; }, 'bite.staminaCost'],
+    ['combat', (/** @type {any} */ c) => { c.combat.massFactorMin = -0.5; }, 'massFactorMin'],
+    ['combat', (/** @type {any} */ c) => { c.combat.massFactorMin = 2; c.combat.massFactorMax = 1; }, 'massFactorMax'],
+  ];
+  for (const [, mutate, path] of cases) {
+    const cfg = validCombat();
+    mutate(cfg);
+    assertReject(checkGameConfig(cfg), 'combat.json', path);
+  }
+  const sp = validCombat();
+  sp.species.carnivoro_a.stats.biteDamage = { min: -1, max: 3 };
+  assertReject(checkGameConfig(sp), 'species.json', 'carnivoro_a.stats.biteDamage');
+  const flash = validCombat();
+  flash.render.hitFlashSec = 0;
+  assertReject(checkGameConfig(flash), 'render.json', 'hitFlashSec');
+  const mark = validCombat();
+  mark.render.facingMarker.radiusFraction = 0;
+  assertReject(checkGameConfig(mark), 'render.json', 'facingMarker.radiusFraction');
+  const off = validCombat();
+  off.render.facingMarker.offsetFraction = -0.1;
+  assertReject(checkGameConfig(off), 'render.json', 'facingMarker.offsetFraction');
+  assert.strictEqual(checkGameConfig(validCombat()).ok, true, 'la config válida pasa');
+  const edge = validCombat();
+  edge.combat.bite.arcDeg = 360;
+  assert.strictEqual(checkGameConfig(edge).ok, true, 'arcDeg = 360 es válido (borde)');
 });

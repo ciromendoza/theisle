@@ -29,7 +29,7 @@ const CARNIVORE = /** @type {SpeciesConfig} */ ({
   stats: {
     health: { min: 10, max: 20 }, stamina: { min: 10, max: 20 },
     speedWalk: { min: 1, max: 2 }, speedRun: { min: 2, max: 4 },
-    mass: { min: 1, max: 2 }, sizeM: { min: 1, max: 2 },
+    mass: { min: 1, max: 2 }, sizeM: { min: 1, max: 2 }, biteDamage: { min: 2, max: 8 },
   },
   metabolism: {
     hungerCapacity: { min: 100, max: 200 }, thirstCapacity: { min: 100, max: 200 },

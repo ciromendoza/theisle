@@ -17,7 +17,7 @@ const SPECIES = /** @type {any} */ ({
   stats: {
     health: { min: 10, max: 10 }, stamina: { min: 10, max: 10 },
     speedWalk: { min: 2, max: 2 }, speedRun: { min: 4, max: 4 },
-    mass: { min: 1, max: 1 }, sizeM: { min: 2, max: 2 },
+    mass: { min: 1, max: 1 }, sizeM: { min: 2, max: 2 }, biteDamage: { min: 2, max: 8 },
   },
   metabolism: {
     hungerCapacity: { min: 100, max: 100 }, thirstCapacity: { min: 100, max: 100 },
@@ -41,10 +41,13 @@ function sceneWith(sittingScale) {
     getFoodNodes: () => createFoodNodes(),
     getGrid: () => null,
     getDaylight: () => null,
+    getRenderTick: () => 0,
+    getSnapshotTick: () => 0,
+    getLocalFacing: () => ({ x: 1, y: 0 }),
   };
   const scene = createScene({
     view: /** @type {any} */ (view),
-    getGameConfigs: () => /** @type {any} */ ({ species: { herb: SPECIES }, curves: { curves: {} } }),
+    getGameConfigs: () => /** @type {any} */ ({ species: { herb: SPECIES }, curves: { curves: {} }, sim: { tickHz: 20 } }),
     getRenderConfig: () => /** @type {any} */ ({
       pixelsPerMeter: 32,
       backgroundColor: '#000000',
@@ -52,6 +55,9 @@ function sceneWith(sittingScale) {
       beaconRadiusM: 0.5,
       beaconColor: '#ffffff',
       sittingScale,
+      facingMarker: { color: '#0b0b0b', radiusFraction: 0.08, offsetFraction: 0.5 },
+      hitFlashSec: 0.25,
+      hitFlashColor: '#e5484d',
       testSprite: { sprite: 'x', posM: [0, 0] },
     }),
     getAudioConfig: () => /** @type {any} */ ({ events: { beacon: { posM: [0, 0] } } }),

@@ -1,20 +1,34 @@
 {
-  "$schema": "./schema/render.schema.json",
-  "version": 1,
-  "renderer": "webgl2",
-  "maxDevicePixelRatio": 2,
-  "maxInstancesPerBatch": 256,
-  "pixelsPerMeter": 32,
-  "backgroundColor": "#14202b",
-  "beaconColor": "#e8c468",
-  "beaconRadiusM": 0.5,
-  "hud": {
-    "lowRatio": 0.25
-  },
-  "depletedNodeAlpha": 0.35,
-  "sittingScale": 0.7,
-  "testSprite": {
-    "sprite": "test_a",
-    "posM": [3, -2]
-  }
+ "$schema": "./schema/render.schema.json",
+ "version": 1,
+ "renderer": "webgl2",
+ "maxDevicePixelRatio": 2,
+ "maxInstancesPerBatch": 256,
+ "pixelsPerMeter": 32,
+ "backgroundColor": "#14202b",
+ "beaconColor": "#e8c468",
+ "beaconRadiusM": 0.5,
+ "hud": {
+  "lowRatio": 0.25
+ },
+ "depletedNodeAlpha": 0.35,
+ "sittingScale": 0.7,
+ "facingMarker": {
+  "color": "#0b0b0b",
+  "radiusFraction": 0.08,
+  "offsetFraction": 0.5
+ },
+ "hitFlashSec": 0.25,
+ "hitFlashColor": "#e5484d",
+ "bitingHud": {
+  "readyText": "mordida lista",
+  "cooldownPrefix": "mordida"
+ },
+ "testSprite": {
+  "sprite": "test_a",
+  "posM": [
+   3,
+   -2
+  ]
+ }
 }

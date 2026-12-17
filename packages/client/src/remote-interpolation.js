@@ -43,6 +43,7 @@ import { applySnapshot, componentsOf } from '../../sim/src/index.js';
  * @property {(world: World, localId: string | null) => void} reset
  *   Reinicio explícito (nuevo welcome): estimador, buffer y remotos del mundo.
  * @property {() => InterpStats} stats
+ * @property {() => number} renderTimeSec Tiempo de render del último step (M4: destello de remotos).
  */
 
 /**
@@ -58,6 +59,8 @@ export function createRemoteInterpolation({ getGameConfigs, now = () => performa
   });
   /** Instantes (s) de los underruns para la tasa por segundo. */
   const underruns = /** @type {number[]} */ ([]);
+  /** Tiempo de render del último step (M4: ticks del destello de remotos). */
+  let lastRenderTimeSec = 0;
 
   /** @param {World} world @param {string | null} localId */
   const removeRemotes = (world, localId) => {
@@ -85,6 +88,9 @@ export function createRemoteInterpolation({ getGameConfigs, now = () => performa
         growth: c.growth[id], health: c.health[id], stamina: c.stamina[id],
         hunger: c.hunger[id], thirst: c.thirst[id],
         isDead: c.isDead[id], isSitting: c.isSitting[id], canRun: c.canRun[id],
+        facingX: c.facingX[id], facingY: c.facingY[id],
+        biteCooldownRemaining: c.biteCooldownRemaining[id],
+        lastDamagedTick: c.lastDamagedTick[id],
       };
     }
     return null;
@@ -98,6 +104,7 @@ export function createRemoteInterpolation({ getGameConfigs, now = () => performa
     },
     step(world, localId) {
       const renderTimeSec = now() - clock.offsetSec() - netCfg.interpolationDelaySec;
+      lastRenderTimeSec = renderTimeSec;
       const s = buffer.sample(renderTimeSec);
       if (s.underrun) underruns.push(now());
       const players = /** @type {PlayerSnapshot[]} */ ([]);
@@ -125,5 +132,6 @@ export function createRemoteInterpolation({ getGameConfigs, now = () => performa
         underrunsPerSec: underruns.length,
       };
     },
+    renderTimeSec: () => lastRenderTimeSec,
   };
 }

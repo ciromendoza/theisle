@@ -112,5 +112,5 @@ export function settle(ms = 30) {
  * @param {Record<string, any>} [extra]
  */
 export function inputMsg(seq, x = 0, y = 0, extra = {}) {
-  return { t: 'input', seq, x, y, run: false, interact: false, sitToggle: false, ...extra };
+  return { t: 'input', seq, x, y, run: false, interact: false, sitToggle: false, bite: false, ...extra };
 }

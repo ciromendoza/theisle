@@ -81,6 +81,50 @@
       "default": 0.7,
       "description": "Escala vertical (0 a 1, exclusivo el 0) del dino sentado; el ancho sigue en sizeM. Las reglas semánticas exigen el rango (0, 1]."
     },
+    "facingMarker": {
+      "type": "object",
+      "required": ["color", "radiusFraction", "offsetFraction"],
+      "additionalProperties": false,
+      "default": { "color": "#0b0b0b", "radiusFraction": 0.08, "offsetFraction": 0.5 },
+      "description": "Marca de dirección del dino: círculo pequeño sobre el borde hacia donde mira (M5b1).",
+      "properties": {
+        "color": { "type": "string", "default": "#0b0b0b" },
+        "radiusFraction": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.08,
+          "description": "Radio del círculo de la marca como fracción de sizeM."
+        },
+        "offsetFraction": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.5,
+          "description": "Distancia al centro como fracción de sizeM (0.5 = sobre el borde)."
+        }
+      }
+    },
+    "hitFlashSec": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 0.25,
+      "description": "Duración del destello del dino mordido, en segundos."
+    },
+    "hitFlashColor": {
+      "type": "string",
+      "default": "#e5484d",
+      "description": "Color del destello del dino mordido."
+    },
+    "bitingHud": {
+      "type": "object",
+      "required": ["readyText", "cooldownPrefix"],
+      "additionalProperties": false,
+      "default": { "readyText": "mordida lista", "cooldownPrefix": "mordida" },
+      "description": "Textos del HUD de mordida (M5b1).",
+      "properties": {
+        "readyText": { "type": "string", "default": "mordida lista" },
+        "cooldownPrefix": { "type": "string", "default": "mordida" }
+      }
+    },
     "testSprite": {
       "type": "object",
       "description": "Andamiaje provisorio de pruebas: sprite (nombre en atlas.json) y posición [x, y] en metros para verificar el camino de texturas. Se quita cuando haya contenido real.",

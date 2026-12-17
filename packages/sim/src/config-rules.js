@@ -14,6 +14,7 @@ import { checkMapRules } from './map-rules.js';
 import { checkDayNightRules } from './daynight-rules.js';
 import { checkSitRules } from './sit-rules.js';
 import { checkNetRules } from './net-rules.js';
+import { checkCombatRules } from './combat-rules.js';
 
 /** @typedef {import('./curves.js').SpeciesConfig} SpeciesConfig */
 /** @typedef {import('./curves.js').GameConfigs} GameConfigs */
@@ -32,7 +33,7 @@ const ENTITY_FILE = 'entity.json';
 const FOODS_FILE = 'foods.json';
 const WORLD_FILE = 'world.json';
 
-const STAT_KEYS = ['health', 'stamina', 'speedWalk', 'speedRun', 'mass', 'sizeM'];
+const STAT_KEYS = ['health', 'stamina', 'speedWalk', 'speedRun', 'mass', 'sizeM', 'biteDamage'];
 const METABOLISM_KEYS = ['hungerCapacity', 'thirstCapacity', 'hungerDrainPerSec', 'thirstDrainPerSec'];
 const DIET_ENUM = ['carnivore', 'herbivore'];
 const POSITIVE_FOOD_KEYS = ['amount', 'hungerPerAmount', 'eatPerSec', 'respawnSec'];
@@ -74,6 +75,7 @@ export function checkGameConfig(configs) {
   checkDayNightRules(configs, errors);
   checkSitRules(configs, errors);
   checkNetRules(configs, errors);
+  checkCombatRules(configs, errors);
   return { ok: errors.length === 0, errors };
 }
 

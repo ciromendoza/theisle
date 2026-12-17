@@ -14,9 +14,13 @@
  * rect que cubre el viewport lo tiñe encima de todo (el HUD en DOM no se
  * tiñe). El orden de dibujo es: rects (terreno y dinos), círculos, sprites,
  * rect de tinte. La escena lee SOLO de GameView más las configs de datos.
+ * M5b1: cada dino lleva su marca de orientación (facingMarker; la del dino
+ * LOCAL es la última dirección del input — M2) y destella con hitFlashColor
+ * durante hitFlashSec al recibir daño (ticks M4; ver dino-marks.js).
  */
 
-import { statAt, cellColAt, cellRowAt, componentsOf } from '../../sim/src/index.js';
+import { cellColAt, cellRowAt, componentsOf } from '../../sim/src/index.js';
+import { dinoLookOf, colorWithAlpha, isHitFlashing, facingMarkerOf } from './dino-marks.js';
 
 /** @typedef {import('../../core/src/types.js').World} World */
 /** @typedef {import('../../core/src/types.js').RectItem} RectItem */
@@ -122,44 +126,6 @@ function testSpriteOf({ getRenderConfig, getAtlas }) {
 }
 
 /**
- * Apariencia de un dino: sizeM de su especie interpolado por growth y color de
- * la especie. Sin especie cargada devuelve null y el dino no se dibuja.
- * @param {() => GameConfigs} getGameConfigs
- * @param {string} speciesName
- * @param {number} growth
- * @returns {{ sizeM: number, color: string } | null}
- */
-function dinoLookOf(getGameConfigs, speciesName, growth) {
-  const cfgs = getGameConfigs();
-  const sp = cfgs.species ? cfgs.species[speciesName] : undefined;
-  if (!sp) return null;
-  const curves = cfgs.curves ? cfgs.curves.curves : {};
-  return {
-    sizeM: statAt(sp.stats.sizeM, growth, curves),
-    color: sp.color,
-  };
-}
-
-/**
- * Agrega alfa a un color hex (#rgb o #rrggbb) devolviendo rgba(). Si el color
- * no es hex, se devuelve igual (sin tocar).
- * @param {string} hex
- * @param {number} alpha
- * @returns {string}
- */
-function colorWithAlpha(hex, alpha) {
-  const m = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(hex);
-  if (!m) return hex;
-  const full = m[1].length === 3
-    ? m[1].split('').map((ch) => ch + ch).join('')
-    : m[1];
-  const r = parseInt(full.slice(0, 2), 16);
-  const g = parseInt(full.slice(2, 4), 16);
-  const b = parseInt(full.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-/**
  * Puntos de agua y nodos de comida como círculos: el radio es el de
  * interacción y el color el de los datos; los nodos agotados se atenúan con
  * `depletedAlpha` (render.json → depletedNodeAlpha).
@@ -206,20 +172,26 @@ function cameraOf(view, alpha, rc) {
 }
 
 /**
- * Rects de TODOS los dinos vivos: sizeM de su especie y, sentados, escala
- * vertical sittingScale. Posición interpolada entre posPrev y pos.
+ * Rects y marcas de TODOS los dinos vivos: sizeM de su especie, escala
+ * vertical sittingScale si están sentados, color de destello hitFlashColor
+ * mientras dura el daño (ticks M4) y la marca de orientación sobre el borde
+ * hacia donde miran (la del dino local, la última dirección del input).
  * @param {import('./game-view.js').GameView} view
  * @param {number} alpha
  * @param {RenderSettings} rc
  * @param {() => GameConfigs} getGameConfigs
- * @returns {RectItem[]}
+ * @returns {{ rects: RectItem[], marks: CircleItem[] }}
  */
 function dinoRectsOf(view, alpha, rc, getGameConfigs) {
   const world = view.getWorld();
   const c = componentsOf(world);
   const { pos, posPrev } = world.components;
+  const localEntity = view.getLocalEntity();
+  const tickHz = getGameConfigs().sim.tickHz;
   /** @type {RectItem[]} */
   const rects = [];
+  /** @type {CircleItem[]} */
+  const marks = [];
   for (let e = 0; e < world.capacity; e += 1) {
     if (world.alive[e] !== 1 || !c.speciesName[e]) continue;
     const look = dinoLookOf(getGameConfigs, c.speciesName[e], c.growth[e]);
@@ -228,9 +200,13 @@ function dinoRectsOf(view, alpha, rc, getGameConfigs) {
     const xM = posPrev[i] + (pos[i] - posPrev[i]) * alpha;
     const yM = posPrev[i + 1] + (pos[i + 1] - posPrev[i + 1]) * alpha;
     const hM = look.sizeM * (c.isSitting[e] === 1 ? rc.sittingScale : 1);
-    rects.push({ xM, yM, wM: look.sizeM, hM, color: look.color });
+    const tickRef = e === localEntity ? view.getSnapshotTick() : view.getRenderTick();
+    const flashing = isHitFlashing(c.lastDamagedTick[e], tickRef, tickHz, rc.hitFlashSec);
+    rects.push({ xM, yM, wM: look.sizeM, hM, color: flashing ? rc.hitFlashColor : look.color });
+    const facing = e === localEntity ? view.getLocalFacing() : { x: c.facingX[e], y: c.facingY[e] };
+    marks.push(facingMarkerOf({ xM, yM, sizeM: look.sizeM, facingX: facing.x, facingY: facing.y }, rc.facingMarker));
   }
-  return rects;
+  return { rects, marks };
 }
 
 /**
@@ -269,13 +245,15 @@ export function createScene({
         ? terrainRectsOf(grid, visibleCellRange(grid, camera, renderer.getViewport()))
         : [];
       const cellsDrawn = rects.length;
-      rects.push(...dinoRectsOf(view, alpha, rc, getGameConfigs));
+      const dinos = dinoRectsOf(view, alpha, rc, getGameConfigs);
+      rects.push(...dinos.rects);
       renderer.begin(camera);
       if (rects.length > 0) renderer.drawRects(rects);
       const beacon = getAudioConfig().events.beacon;
       renderer.drawCircles([
         ...worldCirclesOf({ getGameConfigs, getFoodNodes: view.getFoodNodes }, rc.depletedNodeAlpha),
         { xM: beacon.posM[0], yM: beacon.posM[1], rM: rc.beaconRadiusM, color: rc.beaconColor },
+        ...dinos.marks,
       ]);
       renderer.drawSprites(testSpriteOf({ getRenderConfig, getAtlas }));
       drawTint(renderer, camera, view.getDaylight());

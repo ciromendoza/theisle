@@ -7,7 +7,7 @@
  * con exceso cierran) y join timeout. Sin lógica de juego: los inputs van al
  * host y el log nunca lleva contenido de mensajes.
  */
-import { parseMessage } from '../../net/src/protocol.js';
+import { parseMessage, PROTOCOL_VERSION } from '../../net/src/protocol.js';
 import { configHash } from '../../sim/src/config-hash.js';
 
 /** @typedef {import('../../sim/src/game-host.js').GameHost} GameHost */
@@ -131,6 +131,11 @@ export function rollWindows(session, ctx, now) {
  */
 function handleJoin(session, ctx, msg) {
   const net = netOf(ctx);
+  if (msg.protocolVersion !== PROTOCOL_VERSION) {
+    sendJson(session.ws, { t: 'error', reason: 'protocolVersion' });
+    closeSession(session, ctx, 'protocolVersion');
+    return;
+  }
   const known = ctx.getGameConfigs().species ?? {};
   if (msg.species !== undefined && !(msg.species in known)) {
     sendJson(session.ws, { t: 'error', reason: 'especie desconocida' });
@@ -150,6 +155,7 @@ function handleJoin(session, ctx, msg) {
   const cfgs = ctx.getGameConfigs();
   sendJson(session.ws, {
     t: 'welcome',
+    protocolVersion: PROTOCOL_VERSION,
     playerId,
     configHash: configHash(cfgs),
     tickHz: cfgs.sim.tickHz,
@@ -171,7 +177,7 @@ function handleInput(session, ctx, msg) {
   const queue = ctx.queues.get(id);
   if (!queue) return;
   queue.push(msg.seq, {
-    x: msg.x, y: msg.y, run: msg.run, interact: msg.interact, sitToggle: msg.sitToggle,
+    x: msg.x, y: msg.y, run: msg.run, interact: msg.interact, sitToggle: msg.sitToggle, bite: msg.bite,
   });
 }
 

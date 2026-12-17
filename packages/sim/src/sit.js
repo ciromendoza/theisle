@@ -8,7 +8,9 @@
  * (world, dt), ejecutado después de la interacción y antes del movimiento:
  * alterna `isSitting` con el evento, se levanta en el mismo tick si hay
  * intención de movimiento (x, y o run distinto de cero) y el movimiento de
- * ese tick se aplica normal; un dino muerto no se sienta y se levanta. Con el
+ * ese tick se aplica normal; un dino muerto no se sienta y se levanta. La
+ * regla completa: el sentado se cancela al moverse O AL RECIBIR DAÑO (el
+ * daño de la mordida lo levanta en la fase de aplicación, bite.js — M5b1). Con el
  * dino sentado aplica la cura (`healFractionPerSec` × salud máxima × dt hasta
  * el máximo, solo con hambre y sed > 0 si `healRequiresFed`) y la stamina
  * (`staminaRegenPerSec`, que REEMPLAZA la de reposo: el metabolismo no suma

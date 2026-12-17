@@ -44,10 +44,13 @@ function sceneWith(daylight) {
     getFoodNodes: () => createFoodNodes(),
     getGrid: () => null,
     getDaylight: () => daylight,
+    getRenderTick: () => 0,
+    getSnapshotTick: () => 0,
+    getLocalFacing: () => ({ x: 1, y: 0 }),
   };
   return createScene({
     view: /** @type {any} */ (view),
-    getGameConfigs: () => /** @type {any} */ ({}),
+    getGameConfigs: () => /** @type {any} */ ({ sim: { tickHz: 20 } }),
     getRenderConfig: () => /** @type {any} */ ({
       pixelsPerMeter: 32,
       backgroundColor: '#000000',
@@ -55,6 +58,9 @@ function sceneWith(daylight) {
       beaconRadiusM: 0.5,
       beaconColor: '#ffffff',
       sittingScale: 0.7,
+      facingMarker: { color: '#0b0b0b', radiusFraction: 0.08, offsetFraction: 0.5 },
+      hitFlashSec: 0.25,
+      hitFlashColor: '#e5484d',
       testSprite: { sprite: 'x', posM: [0, 0] },
     }),
     getAudioConfig: () => /** @type {any} */ ({ events: { beacon: { posM: [0, 0] } } }),

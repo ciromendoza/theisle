@@ -16,7 +16,7 @@ test('join devuelve welcome con playerId, configHash, tickHz y snapshotHz', asyn
   const h = await startServer();
   t.after(() => h.server.close());
   const a = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join', species: 'herb' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1, species: 'herb' }));
   const welcome = await a.next();
   assert.strictEqual(welcome.t, 'welcome');
   assert.match(welcome.playerId, /^jugador-\d+$/);
@@ -29,7 +29,7 @@ test('join con especie desconocida devuelve error y cierra', async (t) => {
   const h = await startServer();
   t.after(() => h.server.close());
   const a = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join', species: 'nope' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1, species: 'nope' }));
   const err = await a.next();
   assert.deepStrictEqual(err, { t: 'error', reason: 'especie desconocida' });
   await once(a.ws, 'close');
@@ -40,8 +40,8 @@ test('los inputs mueven al jugador y el snapshot acusa la última seq por jugado
   t.after(() => h.server.close());
   const a = await connect(h.port);
   const b = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join', species: 'herb' }));
-  b.ws.send(JSON.stringify({ t: 'join', species: 'carn' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1, species: 'herb' }));
+  b.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1, species: 'carn' }));
   const wa = await a.next();
   const wb = await b.next();
   assert.notStrictEqual(wa.playerId, wb.playerId, 'ids distintos');
@@ -66,8 +66,8 @@ test('dos clientes se ven entre sí en el snapshot', async (t) => {
   t.after(() => h.server.close());
   const a = await connect(h.port);
   const b = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join' }));
-  b.ws.send(JSON.stringify({ t: 'join' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
+  b.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   const wa = await a.next();
   const wb = await b.next();
   await settle();
@@ -83,8 +83,8 @@ test('la desconexión elimina al jugador del siguiente snapshot', async (t) => {
   t.after(() => h.server.close());
   const a = await connect(h.port);
   const b = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join' }));
-  b.ws.send(JSON.stringify({ t: 'join' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
+  b.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   const wa = await a.next();
   await b.next();
   a.ws.close();
@@ -101,11 +101,11 @@ test('con el servidor lleno, el join de más devuelve error y cierra', async (t)
   const h = await startServer({ maxPlayers: 1 });
   t.after(() => h.server.close());
   const a = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   const wa = await a.next();
   assert.strictEqual(wa.t, 'welcome');
   const b = await connect(h.port);
-  b.ws.send(JSON.stringify({ t: 'join' }));
+  b.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   const err = await b.next();
   assert.deepStrictEqual(err, { t: 'error', reason: 'servidor lleno' });
   await once(b.ws, 'close');
@@ -119,7 +119,7 @@ test('ping devuelve pong con el mismo n', async (t) => {
   const h = await startServer();
   t.after(() => h.server.close());
   const a = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   await a.next();
   a.ws.send(JSON.stringify({ t: 'ping', n: 42 }));
   const pong = await a.next();
@@ -131,7 +131,7 @@ test('ping devuelve pong con el mismo n', async (t) => {
 test('el cierre limpio del servidor cierra los clientes sin errores', async (t) => {
   const h = await startServer();
   const a = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   await a.next();
   const closed = once(a.ws, 'close');
   h.server.close();

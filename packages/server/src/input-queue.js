@@ -6,14 +6,14 @@
  * - Cola acotada (`capacity`, net.maxInputQueue): al llenarse se descartan
  *   las MÁS VIEJAS.
  * - `consume` entrega UNA entrada por paso de simulación; si la cola está
- *   vacía repite la última intención consumida SIN eventos (sitToggle no se
- *   repite); sin nada consumido aún, devuelve null.
+ *   vacía repite la última intención consumida SIN eventos (sitToggle y bite
+ *   no se repiten); sin nada consumido aún, devuelve null.
  */
 
 /**
  * @typedef {Object} QueuedInput
  * @property {number} seq
- * @property {{ x?: number, y?: number, run?: boolean, interact?: boolean, sitToggle?: boolean }} intent
+ * @property {{ x?: number, y?: number, run?: boolean, interact?: boolean, sitToggle?: boolean, bite?: boolean }} intent
  */
 
 /**
@@ -69,6 +69,7 @@ export function createInputQueue({ capacity }) {
         x: lastIntent.x, y: lastIntent.y,
         run: lastIntent.run, interact: lastIntent.interact,
         sitToggle: false,
+        bite: false,
       },
       repeat: true,
     };

@@ -1,18 +1,24 @@
 // @ts-check
 /**
- * Protocolo v0 de ISLE-LITE: mensajes JSON sobre WebSocket entre cliente y
+ * Protocolo de ISLE-LITE: mensajes JSON sobre WebSocket entre cliente y
  * servidor. Módulo puro y testeable: sin DOM, sin sockets y sin relojes.
  * `parseMessage` valida cada mensaje (tipo conocido, campos con tipo correcto,
  * tamaño máximo en bytes UTF-8) y devuelve el mensaje o un motivo de rechazo;
  * NUNCA lanza por datos malos. Los mensajes son:
  *
- * C→S  {"t":"join","species":"carnivoro_a"}   (species opcional)
- * C→S  {"t":"input","seq":0,"x":0,"y":0,"run":false,"interact":false,"sitToggle":false}
+ * C→S  {"t":"join","protocolVersion":1,"species":"carnivoro_a"}   (species opcional)
+ * C→S  {"t":"input","seq":0,"x":0,"y":0,"run":false,"interact":false,"sitToggle":false,"bite":false}
  * C→S  {"t":"ping","n":0}
- * S→C  {"t":"welcome","playerId":"jugador-1","configHash":"a1b2c3d4","tickHz":20,"snapshotHz":10}
+ * S→C  {"t":"welcome","protocolVersion":1,"playerId":"jugador-1","configHash":"a1b2c3d4","tickHz":20,"snapshotHz":10}
  * S→C  {"t":"snapshot","snapshot":{...},"lastSeqs":{"jugador-1":5},"queueDepths":{"jugador-1":2}}
  * S→C  {"t":"pong","n":0}
  * S→C  {"t":"error","reason":"servidor lleno"}
+ *
+ * `protocolVersion` (entero, la constante PROTOCOL_VERSION de este módulo)
+ * viaja en join y welcome. El servidor rechaza un join con versión distinta o
+ * ausente: envía {"t":"error","reason":"protocolVersion"} y cierra; el cliente
+ * muestra el motivo y no reintenta. El validador del parser exige el entero
+ * en welcome y NO juzga el de join (la igualdad es semántica del servidor).
  *
  * Cola de entradas: el servidor encola cada `input` por jugador (orden de
  * seq; una entrada por paso de simulación; cola acotada por maxInputQueue y,
@@ -25,6 +31,12 @@
  * serializa después: posición y acuse viajan consistentes. Los campos extra
  * de cada mensaje se ignoran.
  */
+
+/**
+ * Versión del protocolo de línea (M5b1: flag bite + protocolVersion). Subir
+ * al cambiar el formato de los mensajes.
+ */
+export const PROTOCOL_VERSION = 1;
 
 /** Tipos de mensaje conocidos, por dirección. */
 export const CLIENT_MESSAGES = ['join', 'input', 'ping'];
@@ -83,6 +95,7 @@ const VALIDATORS = {
     if (typeof m.run !== 'boolean') return 'campo invalido: input.run';
     if (typeof m.interact !== 'boolean') return 'campo invalido: input.interact';
     if (typeof m.sitToggle !== 'boolean') return 'campo invalido: input.sitToggle';
+    if (typeof m.bite !== 'boolean') return 'campo invalido: input.bite';
     return null;
   },
   ping(m) {
@@ -94,6 +107,7 @@ const VALIDATORS = {
     if (typeof m.configHash !== 'string') return 'campo invalido: welcome.configHash';
     if (!isFiniteNumber(m.tickHz) || m.tickHz <= 0) return 'campo invalido: welcome.tickHz';
     if (!isFiniteNumber(m.snapshotHz) || m.snapshotHz <= 0) return 'campo invalido: welcome.snapshotHz';
+    if (!Number.isInteger(m.protocolVersion)) return 'campo invalido: welcome.protocolVersion';
     return null;
   },
   snapshot(m) {

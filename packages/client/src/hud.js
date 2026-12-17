@@ -1,12 +1,14 @@
 // @ts-check
 /**
  * HUD del dino: barras de salud, stamina, hambre y sed; % de growth, etapa,
- * la hora del mundo con la fase del día ("HH:MM · fase") y el aviso MUERTO.
- * Los ids del DOM viven en index.html: hud-health, hud-stamina, hud-hunger,
- * hud-thirst, hud-growth, hud-stage, hud-clock, hud-status. El umbral de
- * tinte cálido de las barras bajas vive en data/render.json (hud.lowRatio,
- * default en su esquema) y llega por parámetro: se lee en cada frame y así el
- * hot reload surte efecto sin tocar este módulo. El HUD en DOM no se tiñe.
+ * la hora del mundo con la fase del día ("HH:MM · fase"), el aviso MUERTO y la
+ * línea de mordida (lista / recarga con el tiempo restante; M5b1). Los ids del
+ * DOM viven en index.html: hud-health, hud-stamina, hud-hunger,
+ * hud-thirst, hud-growth, hud-stage, hud-clock, hud-bite, hud-status. El
+ * umbral de tinte cálido de las barras bajas vive en data/render.json
+ * (hud.lowRatio, default en su esquema) y llega por parámetro: se lee en cada
+ * frame y así el hot reload surte efecto sin tocar este módulo. El HUD en DOM
+ * no se tiñe.
  */
 
 /**
@@ -19,6 +21,7 @@
  * @property {HTMLElement} stage
  * @property {HTMLElement} species
  * @property {HTMLElement} clock
+ * @property {HTMLElement} bite
  * @property {HTMLElement} hint
  * @property {HTMLElement} status
  */
@@ -40,6 +43,7 @@
  * @property {string} species Nombre de la especie del jugador.
  * @property {string} clock Hora del mundo ya formateada ("HH:MM").
  * @property {string} phaseName Nombre de la fase del día.
+ * @property {number} biteCooldownSec Recarga restante de la mordida (s; 0 = lista).
  */
 
 /**
@@ -59,6 +63,7 @@ export function createHud(doc = document) {
     stage: doc.getElementById('hud-stage'),
     species: doc.getElementById('hud-species'),
     clock: doc.getElementById('hud-clock'),
+    bite: doc.getElementById('hud-bite'),
     hint: doc.getElementById('hud-hint'),
     status: doc.getElementById('hud-status'),
   };
@@ -70,13 +75,15 @@ export function createHud(doc = document) {
 
 /**
  * Pinta el HUD con el estado del jugador. La pista de interacción no se
- * muestra con el dino muerto.
+ * muestra con el dino muerto. La línea de mordida muestra readyText cuando la
+ * recarga terminó y, si no, "cooldownPrefix (X.Xs)" con el tiempo restante.
  * @param {Hud} hud
  * @param {HudPlayer} player
  * @param {number} lowRatio Umbral de tinte cálido (data/render.json → hud.lowRatio).
  * @param {string} hint Pista de interacción ("E: beber" | "E: comer" | "").
+ * @param {{ readyText: string, cooldownPrefix: string }} biting Textos (render.json → bitingHud).
  */
-export function drawHud(hud, player, lowRatio, hint) {
+export function drawHud(hud, player, lowRatio, hint, biting) {
   setBar(hud.health, player.health, player.maxHealth, lowRatio);
   setBar(hud.stamina, player.stamina, player.maxStamina, lowRatio);
   setBar(hud.hunger, player.hunger, player.maxHunger, lowRatio);
@@ -85,6 +92,9 @@ export function drawHud(hud, player, lowRatio, hint) {
   hud.stage.textContent = player.stage;
   hud.species.textContent = player.species;
   hud.clock.textContent = player.clock ? `${player.clock} · ${player.phaseName}` : '';
+  hud.bite.textContent = player.biteCooldownSec > 0
+    ? `${biting.cooldownPrefix} (${player.biteCooldownSec.toFixed(1)}s)`
+    : biting.readyText;
   hud.hint.textContent = player.isDead ? '' : hint;
   hud.status.textContent = player.isDead ? 'MUERTO' : player.isSitting ? 'SENTADO' : '';
 }

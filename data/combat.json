@@ -1,0 +1,12 @@
+{
+  "$schema": "./schema/combat.schema.json",
+  "version": 1,
+  "bite": {
+    "rangeM": 1.0,
+    "arcDeg": 90,
+    "cooldownSec": 1.0,
+    "staminaCost": 15
+  },
+  "massFactorMin": 0.5,
+  "massFactorMax": 2
+}

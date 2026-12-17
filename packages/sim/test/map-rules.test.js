@@ -34,7 +34,7 @@ function valid() {
         stats: {
           health: { min: 10, max: 10 }, stamina: { min: 10, max: 10 },
           speedWalk: { min: 2, max: 2 }, speedRun: { min: 4, max: 4 },
-          mass: { min: 1, max: 1 }, sizeM: { min: 2, max: 2 },
+          mass: { min: 1, max: 1 }, sizeM: { min: 2, max: 2 }, biteDamage: { min: 2, max: 8 },
         },
         metabolism: {
           hungerCapacity: { min: 100, max: 100 }, thirstCapacity: { min: 100, max: 100 },

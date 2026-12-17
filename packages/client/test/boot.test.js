@@ -121,6 +121,7 @@ function bootElements() {
     'hud-stage': fakeElement('hud-stage'),
     'hud-species': fakeElement('hud-species'),
     'hud-clock': fakeElement('hud-clock'),
+    'hud-bite': fakeElement('hud-bite'),
     'hud-hint': fakeElement('hud-hint'),
     'hud-status': fakeElement('hud-status'),
   };
@@ -198,7 +199,7 @@ test('la pista de interacción se calcula en el spawn y el mundo se dibuja en c�
     env.frames[0](performance.now() + 16);
     assert.strictEqual(els['hud-hint'].textContent, 'E: beber', 'el spawn cae dentro del radio de water_a');
     assert.strictEqual(circleBatches.length, 1, 'un batch de círculos por frame');
-    assert.strictEqual(circleBatches[0].length, 8, 'agua (2) + nodos de comida (5) + beacon');
+    assert.strictEqual(circleBatches[0].length, 9, 'agua (2) + nodos de comida (5) + beacon + marca de orientación (M5b1)');
     const i = session.game.player * 2;
     session.game.world.components.pos[i] = 100;
     session.game.world.components.pos[i + 1] = 100;

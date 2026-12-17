@@ -35,7 +35,7 @@ test('un advance de 3 pasos consume 3 entradas en orden, no la misma 3 veces', a
   const h = await startServer({ maxInputsPerSec: 60 });
   t.after(() => h.server.close());
   const a = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   const w = await a.next();
   // 3 entradas con direcciones distintas: x+, y+, x−
   a.ws.send(JSON.stringify(inputMsg(1, 1, 0)));
@@ -59,7 +59,7 @@ test('el cliente que envía el doble NO avanza el doble y la cola queda acotada'
   const h = await startServer({ maxInputsPerSec: 120, maxInputQueue: 5 });
   t.after(() => h.server.close());
   const a = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   const w = await a.next();
   // 20 entradas a la derecha "de golpe" y luego 10 pasos: consume una por
   // paso y descarta las viejas (cola de 5).
@@ -82,7 +82,7 @@ test('con cola vacía el servidor repite la última intención (sigue moviéndos
   const h = await startServer({ maxInputsPerSec: 60 });
   t.after(() => h.server.close());
   const a = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   const w = await a.next();
   a.ws.send(JSON.stringify(inputMsg(1, 1, 0)));
   await settle();
@@ -102,7 +102,7 @@ test('las entradas con seq vieja o repetida no encolan (ack no retrocede)', asyn
   const h = await startServer({ maxInputsPerSec: 60 });
   t.after(() => h.server.close());
   const a = await connect(h.port);
-  a.ws.send(JSON.stringify({ t: 'join' }));
+  a.ws.send(JSON.stringify({ t: 'join', protocolVersion: 1 }));
   const w = await a.next();
   a.ws.send(JSON.stringify(inputMsg(1, 1, 0)));
   a.ws.send(JSON.stringify(inputMsg(2, 1, 0)));

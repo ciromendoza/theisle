@@ -67,7 +67,7 @@ test('los eventos se despachan en orden de llegada, con welcome detrás de snaps
   clock.t = 10;
   transport.deliver({ t: 'snapshot', snapshot: { tick: 100, timeOfDay: 0.5, foodNodes: [], players: [] }, lastSeqs: {}, queueDepths: {} });
   clock.t = 12;
-  transport.deliver({ t: 'welcome', playerId: 'A', configHash: 'h', tickHz: 20, snapshotHz: 10, maxPlayers: 4, serverVersion: 'x' });
+  transport.deliver({ t: 'welcome', protocolVersion: 1, playerId: 'A', configHash: 'h', tickHz: 20, snapshotHz: 10, maxPlayers: 4, serverVersion: 'x' });
   clock.t = 13;
   transport.deliver({ t: 'snapshot', snapshot: { tick: 3, timeOfDay: 0.2, foodNodes: [], players: [] }, lastSeqs: {}, queueDepths: {} });
 
@@ -79,6 +79,36 @@ test('los eventos se despachan en orden de llegada, con welcome detrás de snaps
     'orden FIFO de llegada, cada uno con su sello'
   );
   assert.strictEqual(seen[2].tick, 3, 'el tick BAJO pos-welcome llega intacto a la vista (el orden lo decide la cola)');
+  } finally {
+    net.close();
+  }
+});
+
+test('M3: un error protocolVersion avisa el motivo en el overlay y NO reintenta', () => {
+  /** @type {string[]} */
+  const sent = [];
+  /** @type {((data: string) => void) | null} */ let onMessage = null;
+  const transport = {
+    onMessage(/** @type {(data: string) => void} */ cb) { onMessage = cb; },
+    onClose() {},
+    send(/** @type {string} */ data) { sent.push(data); },
+    close() {},
+    /** @param {Record<string, any>} obj */ deliver(obj) { onMessage?.(JSON.stringify(obj)); },
+  };
+  const net = createNetClient({ transport: /** @type {any} */ (transport), pingIntervalSec: 1, pingExpireSec: 5, now: () => 0 });
+  try {
+    /** @type {string[]} */
+    const notices = [];
+    net.onNotice((text) => notices.push(text));
+    const joins = () => sent.filter((d) => JSON.parse(d).t === 'join');
+    assert.strictEqual(joins().length, 1, 'el join inicial');
+    assert.strictEqual(JSON.parse(joins()[0]).protocolVersion, 1, 'el join lleva protocolVersion');
+    transport.deliver({ t: 'error', reason: 'protocolVersion' });
+    assert.ok(notices.some((n) => n.includes('protocolVersion')), 'el motivo llega al overlay');
+    const sentAfter = sent.length;
+    transport.deliver({ t: 'error', reason: 'protocolVersion' });
+    assert.strictEqual(joins().length, 1, 'NO se reintenta el join');
+    assert.strictEqual(sent.length, sentAfter, 'no se envía nada más (ni pings)');
   } finally {
     net.close();
   }

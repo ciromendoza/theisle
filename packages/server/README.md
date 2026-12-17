@@ -20,10 +20,12 @@ snapshots se difunden a `net.snapshotHz`, serializando una vez por envío.
 ## Sesiones
 
 - Conectar no crea jugador: hay `joinTimeoutSec` segundos para enviar
-  `{"t":"join"}` (con `species` opcional validado contra species.json). Antes
+  `{"t":"join"}` (con `protocolVersion` = `PROTOCOL_VERSION` de `net` y
+  `species` opcional validado contra species.json; la versión distinta o
+  ausente recibe `{"t":"error","reason":"protocolVersion"}` y cierre). Antes
   del join, todo mensaje se ignora.
 - Lleno (`maxPlayers`) → `{"t":"error"}` y cierre. El join devuelve
-  `{"t":"welcome"}` con `playerId`, `configHash` (FNV-1a de las configs),
+  `{"t":"welcome"}` con `protocolVersion`, `playerId`, `configHash` (FNV-1a de las configs),
   `tickHz` y `snapshotHz`.
 - Cada `{"t":"input"}` ENCOLA la entrada de ESE jugador (`input-queue.js`):
   se consume **UNA por paso de simulación** (gancho `beforeStep` del host), en

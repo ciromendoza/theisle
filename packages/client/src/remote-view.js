@@ -111,6 +111,11 @@ export function createRemoteGameView({ getGameConfigs, net, now = () => performa
   let serverQueueDepth = /** @type {number | null} */ (null);
   let latest = sanitizeIntent({});
   let sitQueued = false;
+  let biteQueued = false;
+  /** Última dirección NO nula del input local (M2). */
+  let facing = { x: 0, y: 0 };
+  /** Tick del último snapshot recibido (M4: destello del dino local). */
+  let lastSnapshotTick = 0;
 
   /** Escribe la posición mostrada (predicha + offset) en el mundo espejo. */
   const writeDisplayPos = () => {
@@ -126,16 +131,21 @@ export function createRemoteGameView({ getGameConfigs, net, now = () => performa
     world.components.posPrev[i + 1] = display.y;
   };
 
-  /** La entrada de este tick: los eventos (sitToggle) viajan UNA vez. */
+  /** La entrada de este tick: los eventos (sitToggle, bite) viajan UNA vez. */
   const takeIntent = () => {
     const intent = {
       x: latest.x, y: latest.y,
       run: latest.run, interact: latest.interact,
       sitToggle: false,
+      bite: false,
     };
     if (sitQueued) {
       intent.sitToggle = true;
       sitQueued = false;
+    }
+    if (biteQueued) {
+      intent.bite = true;
+      biteQueued = false;
     }
     return intent;
   };
@@ -151,6 +161,7 @@ export function createRemoteGameView({ getGameConfigs, net, now = () => performa
   net.onSnapshot((m, arrivalTimeSec) => {
     interp.observe(m.snapshot, arrivalTimeSec ?? now(), tickHz);
     applySnapshot(world, m.snapshot);
+    lastSnapshotTick = m.snapshot.tick;
     world.components.posPrev.set(world.components.pos);
     timeOfDay = m.snapshot.timeOfDay;
     playerCount = Array.isArray(m.snapshot.players) ? m.snapshot.players.length : 0;
@@ -177,6 +188,11 @@ export function createRemoteGameView({ getGameConfigs, net, now = () => performa
     pushInput(intent) {
       latest = sanitizeIntent(intent);
       if (intent && intent.sitToggle === true) sitQueued = true;
+      if (intent && intent.bite === true) biteQueued = true;
+      if (intent && (intent.x || intent.y)) {
+        const len = Math.hypot(intent.x ?? 0, intent.y ?? 0);
+        facing = { x: (intent.x ?? 0) / len, y: (intent.y ?? 0) / len };
+      }
     },
     advanceFrame(dtSec) {
       net.drainMessages?.();
@@ -203,6 +219,15 @@ export function createRemoteGameView({ getGameConfigs, net, now = () => performa
     getWorld: () => world,
     getLocalEntity: () => (playerId === null ? null : findEntity(world, playerId)),
     getLocalPos: (alpha) => localPosOf(world, playerId === null ? null : findEntity(world, playerId), alpha),
+    getLocalFacing() {
+      if (facing.x !== 0 || facing.y !== 0) return facing;
+      const me = playerId === null ? null : findEntity(world, playerId);
+      if (me === null) return { x: 1, y: 0 };
+      const c = componentsOf(world);
+      return { x: c.facingX[me], y: c.facingY[me] };
+    },
+    getRenderTick: () => interp.renderTimeSec() * tickHz,
+    getSnapshotTick: () => lastSnapshotTick,
     getFoodNodes: () => nodes,
     getTimeOfDay: () => timeOfDay,
     getDaylight: () => daylightOf(getGameConfigs(), timeOfDay),

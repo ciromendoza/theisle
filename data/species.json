@@ -1,60 +1,158 @@
 {
-  "$schema": "./schema/species.schema.json",
-  "version": 1,
-  "species": {
-    "carnivoro_a": {
-      "diet": "carnivore",
-      "stages": [
-        { "name": "cria", "fromGrowth": 0 },
-        { "name": "juvenil", "fromGrowth": 0.25 },
-        { "name": "subadulto", "fromGrowth": 0.6 },
-        { "name": "adulto", "fromGrowth": 0.9 }
-      ],
-      "growth": {
-        "timeToAdultSec": 60
-      },
-      "stats": {
-        "health": { "min": 100, "max": 200 },
-        "stamina": { "min": 60, "max": 120 },
-        "speedWalk": { "min": 2, "max": 3.5, "curve": "ease_out" },
-        "speedRun": { "min": 4, "max": 7, "curve": "ease_out" },
-        "mass": { "min": 30, "max": 250 },
-        "sizeM": { "min": 0.6, "max": 1.4, "curve": "ease_out" }
-      },
-      "metabolism": {
-        "hungerCapacity": { "min": 100, "max": 160 },
-        "thirstCapacity": { "min": 100, "max": 160 },
-        "hungerDrainPerSec": { "min": 0.3, "max": 0.5 },
-        "thirstDrainPerSec": { "min": 0.3, "max": 0.5 }
-      },
-      "color": "#d9644a"
+ "$schema": "./schema/species.schema.json",
+ "version": 1,
+ "species": {
+  "carnivoro_a": {
+   "diet": "carnivore",
+   "stages": [
+    {
+     "name": "cria",
+     "fromGrowth": 0
     },
-    "herbivoro_a": {
-      "diet": "herbivore",
-      "stages": [
-        { "name": "cria", "fromGrowth": 0 },
-        { "name": "juvenil", "fromGrowth": 0.25 },
-        { "name": "subadulto", "fromGrowth": 0.6 },
-        { "name": "adulto", "fromGrowth": 0.9 }
-      ],
-      "growth": {
-        "timeToAdultSec": 60
-      },
-      "stats": {
-        "health": { "min": 70, "max": 140 },
-        "stamina": { "min": 80, "max": 170 },
-        "speedWalk": { "min": 2, "max": 3, "curve": "ease_out" },
-        "speedRun": { "min": 3.5, "max": 4.5, "curve": "ease_out" },
-        "mass": { "min": 25, "max": 180 },
-        "sizeM": { "min": 0.5, "max": 1.1, "curve": "ease_out" }
-      },
-      "metabolism": {
-        "hungerCapacity": { "min": 110, "max": 180 },
-        "thirstCapacity": { "min": 110, "max": 180 },
-        "hungerDrainPerSec": { "min": 0.3, "max": 0.5 },
-        "thirstDrainPerSec": { "min": 0.3, "max": 0.5 }
-      },
-      "color": "#5fa865"
+    {
+     "name": "juvenil",
+     "fromGrowth": 0.25
+    },
+    {
+     "name": "subadulto",
+     "fromGrowth": 0.6
+    },
+    {
+     "name": "adulto",
+     "fromGrowth": 0.9
     }
+   ],
+   "growth": {
+    "timeToAdultSec": 60
+   },
+   "stats": {
+    "health": {
+     "min": 100,
+     "max": 200
+    },
+    "stamina": {
+     "min": 60,
+     "max": 120
+    },
+    "speedWalk": {
+     "min": 2,
+     "max": 3.5,
+     "curve": "ease_out"
+    },
+    "speedRun": {
+     "min": 4,
+     "max": 7,
+     "curve": "ease_out"
+    },
+    "mass": {
+     "min": 30,
+     "max": 250
+    },
+    "sizeM": {
+     "min": 0.6,
+     "max": 1.4,
+     "curve": "ease_out"
+    },
+    "biteDamage": {
+     "min": 8,
+     "max": 40
+    }
+   },
+   "metabolism": {
+    "hungerCapacity": {
+     "min": 100,
+     "max": 160
+    },
+    "thirstCapacity": {
+     "min": 100,
+     "max": 160
+    },
+    "hungerDrainPerSec": {
+     "min": 0.3,
+     "max": 0.5
+    },
+    "thirstDrainPerSec": {
+     "min": 0.3,
+     "max": 0.5
+    }
+   },
+   "color": "#d9644a"
+  },
+  "herbivoro_a": {
+   "diet": "herbivore",
+   "stages": [
+    {
+     "name": "cria",
+     "fromGrowth": 0
+    },
+    {
+     "name": "juvenil",
+     "fromGrowth": 0.25
+    },
+    {
+     "name": "subadulto",
+     "fromGrowth": 0.6
+    },
+    {
+     "name": "adulto",
+     "fromGrowth": 0.9
+    }
+   ],
+   "growth": {
+    "timeToAdultSec": 60
+   },
+   "stats": {
+    "health": {
+     "min": 70,
+     "max": 140
+    },
+    "stamina": {
+     "min": 80,
+     "max": 170
+    },
+    "speedWalk": {
+     "min": 2,
+     "max": 3,
+     "curve": "ease_out"
+    },
+    "speedRun": {
+     "min": 3.5,
+     "max": 4.5,
+     "curve": "ease_out"
+    },
+    "mass": {
+     "min": 25,
+     "max": 180
+    },
+    "sizeM": {
+     "min": 0.5,
+     "max": 1.1,
+     "curve": "ease_out"
+    },
+    "biteDamage": {
+     "min": 3,
+     "max": 15
+    }
+   },
+   "metabolism": {
+    "hungerCapacity": {
+     "min": 110,
+     "max": 180
+    },
+    "thirstCapacity": {
+     "min": 110,
+     "max": 180
+    },
+    "hungerDrainPerSec": {
+     "min": 0.3,
+     "max": 0.5
+    },
+    "thirstDrainPerSec": {
+     "min": 0.3,
+     "max": 0.5
+    }
+   },
+   "color": "#5fa865"
   }
+ }
 }

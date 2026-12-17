@@ -71,7 +71,7 @@
 
 /**
  * @typedef {Object} WorldConfig
- * @property {{ posM: number[] }} spawn Posición de aparición del dino [x, y] en metros.
+ * @property {{ posM: number[], facingDeg: number }} spawn Posición y orientación de aparición del dino (defaults materializados del esquema).
  * @property {{ requireStill: boolean, drinkPerSec: number }} interaction
  * @property {WaterPoint[]} waterPoints
  * @property {FoodNode[]} foodNodes
@@ -82,7 +82,7 @@
  * @property {string} diet
  * @property {Stage[]} stages
  * @property {GrowthConfig} growth
- * @property {{ health: StatField, stamina: StatField, speedWalk: StatField, speedRun: StatField, mass: StatField, sizeM: StatField }} stats
+ * @property {{ health: StatField, stamina: StatField, speedWalk: StatField, speedRun: StatField, mass: StatField, sizeM: StatField, biteDamage: StatField }} stats
  * @property {{ hungerCapacity: StatField, thirstCapacity: StatField, hungerDrainPerSec: StatField, thirstDrainPerSec: StatField }} metabolism
  * @property {string} color
  */
@@ -110,6 +110,14 @@
  * @property {{ sittingScale?: number }} [render]
  * @property {import('../../core/src/types.js').SimConfig} [sim]
  * @property {NetConfig} [net]
+ * @property {CombatConfig} [combat]
+ */
+
+/**
+ * @typedef {Object} CombatConfig
+ * @property {{ rangeM: number, arcDeg: number, cooldownSec: number, staminaCost: number }} bite
+ * @property {number} massFactorMin Piso del factor de masa del daño.
+ * @property {number} massFactorMax Techo del factor de masa del daño.
  */
 
 /**
@@ -178,6 +186,7 @@ export function statsAt(species, growth, curves) {
     speedRun: statAt(s.speedRun, growth, curves),
     mass: statAt(s.mass, growth, curves),
     sizeM: statAt(s.sizeM, growth, curves),
+    biteDamage: statAt(s.biteDamage, growth, curves),
     hungerCapacity: statAt(m.hungerCapacity, growth, curves),
     thirstCapacity: statAt(m.thirstCapacity, growth, curves),
     hungerDrainPerSec: statAt(m.hungerDrainPerSec, growth, curves),

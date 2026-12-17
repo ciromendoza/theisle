@@ -33,7 +33,7 @@ export function hudStateOf(view, getGameConfigs) {
     return {
       health: 0, maxHealth: 0, stamina: 0, maxStamina: 0, hunger: 0, maxHunger: 0,
       thirst: 0, maxThirst: 0, growth: 0, stage: '', isDead: false, isSitting: false,
-      species: '', clock: '', phaseName: '',
+      species: '', clock: '', phaseName: '', biteCooldownSec: 0,
     };
   }
   const c = componentsOf(view.getWorld());
@@ -57,6 +57,7 @@ export function hudStateOf(view, getGameConfigs) {
       ? formatClock(timeOfDayToClock(view.getTimeOfDay(), dn.hourAtZero))
       : '',
     phaseName: light ? light.phaseName : '',
+    biteCooldownSec: c.biteCooldownRemaining[player],
   };
 }
 
@@ -102,7 +103,7 @@ export function startFrameLoop(session) {
     stats.simMs = performance.now() - t0;
     const out = scene.render(session.bundle.renderer, result.alpha);
     audio.setListener(view.getLocalPos(result.alpha));
-    drawHud(hud, hudStateOf(view, () => runtime.getConfigs()), runtime.get('render').hud.lowRatio, hintOf(view, () => runtime.getConfigs()));
+    drawHud(hud, hudStateOf(view, () => runtime.getConfigs()), runtime.get('render').hud.lowRatio, hintOf(view, () => runtime.getConfigs()), runtime.get('render').bitingHud);
     const s = session.bundle.renderer.getStats();
     overlay.update({
       frameMs: performance.now() - t0,

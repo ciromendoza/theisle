@@ -53,6 +53,7 @@ function rawSnapshot(tick, players) {
       growth: 0.5,
       health: 100, stamina: 1, hunger: 1, thirst: 1,
       isDead: 0, isSitting: 0, canRun: 1,
+      facingX: 1, facingY: 0, biteCooldownRemaining: 0.5, lastDamagedTick: tick - 1,
     })),
   };
 }
@@ -142,4 +143,37 @@ test('cambio 2b: un nuevo welcome reinicia todo y los remotos viejos desaparecen
   clock.t = 0.775; // renderTime = 0.325 (mitad entre 0.30 y 0.35)
   view.advanceFrame(1 / 60);
   assert.strictEqual(posOfKey(view.getWorld(), 'C')?.[0], 3.5, 'sigue ACTUALIZÁNDOSE frame a frame (no quedó congelado)');
+});
+
+test('M5b1: los +4 campos replicados salen en escalón y los ticks M4 responden al buffer', () => {
+  const clock = { t: 0 };
+  const net = fakeNet();
+  const view = createRemoteGameView({ getGameConfigs: () => cfgs, net, now: () => clock.t });
+  net.emitWelcome({ playerId: 'A', configHash: configHash(cfgs), tickHz: 20, snapshotHz: 10, maxPlayers: 4, serverVersion: 't' });
+  net.emitSnapshot(msg(100, [{ id: 'A', x: 0.5 }, { id: 'B', x: 0.5 }]), 5.10);
+  net.emitSnapshot(msg(101, [{ id: 'A', x: 0.5 }, { id: 'B', x: 2.5 }]), 5.15);
+  clock.t = 5.275;
+  view.advanceFrame(1 / 60);
+  const world = view.getWorld();
+  const c = componentsOf(world);
+  let remote = -1;
+  for (let e = 0; e < c.playerKey.length; e += 1) {
+    if (c.playerKey[e] === 'B' && world.alive[e] === 1) remote = e;
+  }
+  assert.ok(remote >= 0, 'B en el mundo espejo');
+  assert.strictEqual(c.biteCooldownRemaining[remote], 0.5, 'cooldown en escalón');
+  assert.strictEqual(c.lastDamagedTick[remote], 99, 'lastDamagedTick en escalón (muestra de referencia: tick 100 − 1)');
+  assert.strictEqual(c.facingX[remote], 1, 'orientación del snapshot en escalón (sin interpolar)');
+  // M4: el tick del último snapshot y el tick de render del buffer.
+  assert.strictEqual(view.getSnapshotTick(), 101, 'tick del último snapshot recibido');
+  // renderTime = 5.275 − 0.10 − 0.15 = 5.025 s ⇒ tick 100.5.
+  assert.ok(Math.abs(view.getRenderTick() - 100.5) < 1e-6, `renderServerTime × tickHz (${view.getRenderTick()})`);
+  // La identidad del jugador local lleva sus propios valores del mundo (localEntryOf +4).
+  const me = posOfKey(world, 'A');
+  assert.ok(me, 'A en el mundo espejo');
+  let local = -1;
+  for (let e = 0; e < c.playerKey.length; e += 1) {
+    if (c.playerKey[e] === 'A' && world.alive[e] === 1) local = e;
+  }
+  assert.strictEqual(c.lastDamagedTick[local], 100, 'el local toma su valor del último snapshot (identidad, sin interpolar: tick 101 − 1)');
 });

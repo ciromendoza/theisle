@@ -2,9 +2,10 @@
 /**
  * Teclado → intención: movimiento (WASD y flechas) normalizado a longitud ≤ 1
  * para que las diagonales no sean más rápidas, y run (Shift) para correr.
- * +x = derecha, +y = abajo. C es un EVENTO (alternar sentado): se marca al
- * presionar y `readIntent` lo devuelve una sola vez por pulsación; la
- * simulación lo consume (latch en sim/src/sit.js).
+ * +x = derecha, +y = abajo. C y Espacio son EVENTOS (sentado, mordida): se
+ * marcan al presionar y `readIntent` los devuelve una sola vez por pulsación;
+ * la simulación los consume (latches en sim/src/sit.js y sim/src/bite.js).
+ * Espacio además llama preventDefault (no scrollea la página).
  */
 
 /**
@@ -14,6 +15,7 @@
  * @property {boolean} run Shift sostenido: intención de correr.
  * @property {boolean} interact E sostenido: intención de beber/comer.
  * @property {boolean} sitToggle C pulsado desde la última lectura (evento).
+ * @property {boolean} bite Espacio pulsado desde la última lectura (evento).
  */
 
 /** @type {Record<string, string>} */
@@ -26,7 +28,7 @@ const KEY_MAP = {
 
 /**
  * @param {Set<string>} held Direcciones sostenidas.
- * @param {{ run: boolean, interact: boolean, sit: boolean }} flags
+ * @param {{ run: boolean, interact: boolean, sit: boolean, bite: boolean }} flags
  * @returns {InputState}
  */
 function readIntentOf(held, flags) {
@@ -39,14 +41,16 @@ function readIntentOf(held, flags) {
   }
   const sitToggle = flags.sit;
   flags.sit = false;
-  return { x, y, run: flags.run, interact: flags.interact, sitToggle };
+  const bite = flags.bite;
+  flags.bite = false;
+  return { x, y, run: flags.run, interact: flags.interact, sitToggle, bite };
 }
 
 /**
  * Ata las teclas al estado de entrada y devuelve cómo soltarlas.
  * @param {EventTarget} target
  * @param {Set<string>} held
- * @param {{ run: boolean, interact: boolean, sit: boolean }} flags
+ * @param {{ run: boolean, interact: boolean, sit: boolean, bite: boolean }} flags
  * @returns {{ dispose: () => void }}
  */
 function bindKeys(target, held, flags) {
@@ -63,6 +67,10 @@ function bindKeys(target, held, flags) {
     if (key.key === 'Shift') flags.run = true;
     if (key.code === 'KeyE') flags.interact = true;
     if (key.code === 'KeyC' && !key.repeat) flags.sit = true;
+    if (key.code === 'Space') {
+      e.preventDefault();
+      if (!key.repeat) flags.bite = true;
+    }
   }
 
   /**
@@ -93,7 +101,7 @@ function bindKeys(target, held, flags) {
 export function createInput(target = globalThis) {
   /** @type {Set<string>} */
   const held = new Set();
-  const flags = { run: false, interact: false, sit: false };
+  const flags = { run: false, interact: false, sit: false, bite: false };
   const bound = bindKeys(target, held, flags);
   return {
     readIntent: () => readIntentOf(held, flags),

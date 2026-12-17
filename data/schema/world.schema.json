@@ -16,7 +16,7 @@
       "type": "object",
       "required": ["posM"],
       "additionalProperties": false,
-      "description": "Posición de aparición del dino. Cuenta en el próximo spawn (un cambio en caliente no mueve al dino vivo).",
+      "description": "Posición y orientación de aparición del dino. Cuenta en el próximo spawn (un cambio en caliente no mueve al dino vivo).",
       "properties": {
         "posM": {
           "type": "array",
@@ -24,9 +24,14 @@
           "minItems": 2,
           "maxItems": 2,
           "description": "Posición [x, y] en metros."
+        },
+        "facingDeg": {
+          "type": "number",
+          "default": 0,
+          "description": "Orientación inicial al aparecer, en grados (0 = +X, sentido antihorario)."
         }
       },
-      "default": { "posM": [0, 0] }
+      "default": { "posM": [0, 0], "facingDeg": 0 }
     },
     "interaction": {
       "type": "object",

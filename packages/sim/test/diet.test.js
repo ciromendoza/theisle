@@ -49,7 +49,7 @@ function sp(diet, r, color) {
     stats: {
       health: { min: r.health[0], max: r.health[1] }, stamina: { min: r.stamina[0], max: r.stamina[1] },
       speedWalk: { min: 2, max: 3 }, speedRun: { min: r.speedRun[0], max: r.speedRun[1] },
-      mass: { min: 1, max: 2 }, sizeM: { min: 1, max: 2 },
+      mass: { min: 1, max: 2 }, sizeM: { min: 1, max: 2 }, biteDamage: { min: 2, max: 8 },
     },
     metabolism: {
       hungerCapacity: { min: 100, max: 160 }, thirstCapacity: { min: 100, max: 160 },
